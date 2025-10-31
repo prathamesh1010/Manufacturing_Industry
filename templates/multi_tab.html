@@ -946,11 +946,17 @@
 
         <!-- Fleet Tab -->
         <div id="fleet-tab" class="tab-content" style="display: none;">
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
                 <h3 class="mb-0"><i class="fas fa-truck text-primary me-2"></i>Fleet Dashboard</h3>
-                <button class="btn btn-outline-primary btn-sm" onclick="loadFleet()">
-                    <i class="fas fa-sync-alt me-2"></i>Refresh
-                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="input-group" style="max-width: 300px;">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" id="fleetSearchBox" placeholder="Search vehicles..." oninput="filterFleet()">
+                    </div>
+                    <button class="btn btn-outline-primary btn-sm" onclick="loadFleet()">
+                        <i class="fas fa-sync-alt me-2"></i>Refresh
+                    </button>
+                </div>
             </div>
             
             <div class="row g-4 mb-4">
@@ -1041,6 +1047,10 @@
                         <p class="mb-0 opacity-90">Comprehensive insights and performance metrics for your fleet</p>
                     </div>
                     <div class="analytics-filter-controls">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-search"></i>
+                            <input type="text" class="form-control" id="analyticsSearchBox" placeholder="Search vehicles..." style="max-width: 200px;" oninput="filterAnalyticsVehicles()">
+                        </div>
                         <div class="d-flex align-items-center gap-2">
                             <i class="fas fa-truck"></i>
                             <select class="form-select" id="analyticsVehicle" onchange="loadAnalytics()">
@@ -1364,6 +1374,10 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Global variables to store fleet and analytics data
+        let allFleetVehicles = [];
+        let allAnalyticsVehicles = [];
+        
         // Tab switching
         document.querySelectorAll('#tabs button').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -1905,6 +1919,9 @@
                 const data = await res.json();
                 
                 if(data.success && data.vehicles && data.vehicles.length > 0) {
+                    // Store vehicles globally for filtering
+                    allFleetVehicles = data.vehicles;
+                    
                     // Update stats
                     document.getElementById('totalVehicles').textContent = data.count;
                     document.getElementById('healthyVehicles').textContent = data.vehicles.filter(v => v.status === 'HEALTHY').length;
@@ -1912,8 +1929,39 @@
                     document.getElementById('criticalVehicles').textContent = data.vehicles.filter(v => v.status === 'CRITICAL').length;
                     
                     // Display vehicles
-                    let html = '';
-                    data.vehicles.forEach(vehicle => {
+                    displayFleetVehicles(data.vehicles);
+                } else {
+                    allFleetVehicles = [];
+                    document.getElementById('vehicleList').innerHTML = `
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                No vehicle data available. Make predictions with vehicle_id to see fleet!
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('totalVehicles').textContent = '0';
+                    document.getElementById('healthyVehicles').textContent = '0';
+                    document.getElementById('warningVehicles').textContent = '0';
+                    document.getElementById('criticalVehicles').textContent = '0';
+                }
+            } catch (error) {
+                console.error('Error loading fleet:', error);
+                document.getElementById('vehicleList').innerHTML = `
+                    <div class="col-12">
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Failed to load vehicle data. Please try again.
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        // Display fleet vehicles
+        function displayFleetVehicles(vehicles) {
+            let html = '';
+            vehicles.forEach(vehicle => {
                         const statusIcon = {
                             'HEALTHY': 'fa-check-circle',
                             'WARNING': 'fa-exclamation-triangle',
@@ -1970,30 +2018,36 @@
                         `;
                     });
                     document.getElementById('vehicleList').innerHTML = html;
-                } else {
-                    document.getElementById('vehicleList').innerHTML = `
-                        <div class="col-12">
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle me-2"></i>
-                                No vehicle data available. Make predictions with vehicle_id to see fleet!
-                            </div>
-                        </div>
-                    `;
-                    document.getElementById('totalVehicles').textContent = '0';
-                    document.getElementById('healthyVehicles').textContent = '0';
-                    document.getElementById('warningVehicles').textContent = '0';
-                    document.getElementById('criticalVehicles').textContent = '0';
-                }
-            } catch (error) {
-                console.error('Error loading fleet:', error);
+        }
+        
+        // Filter fleet vehicles
+        function filterFleet() {
+            const searchTerm = document.getElementById('fleetSearchBox').value.toLowerCase().trim();
+            
+            if (!searchTerm) {
+                // Show all vehicles if search is empty
+                displayFleetVehicles(allFleetVehicles);
+                return;
+            }
+            
+            // Filter vehicles based on search term
+            const filtered = allFleetVehicles.filter(vehicle => 
+                vehicle.vehicle_id.toLowerCase().includes(searchTerm) ||
+                vehicle.status.toLowerCase().includes(searchTerm) ||
+                (vehicle.vehicle_category && vehicle.vehicle_category.toLowerCase().includes(searchTerm))
+            );
+            
+            if (filtered.length === 0) {
                 document.getElementById('vehicleList').innerHTML = `
                     <div class="col-12">
-                        <div class="alert alert-danger">
-                            <i class="fas fa-exclamation-triangle me-2"></i>
-                            Failed to load vehicle data. Please try again.
+                        <div class="alert alert-warning">
+                            <i class="fas fa-search me-2"></i>
+                            No vehicles found matching "${searchTerm}"
                         </div>
                     </div>
                 `;
+            } else {
+                displayFleetVehicles(filtered);
             }
         }
         
@@ -3113,6 +3167,7 @@
         // Display vehicle analytics summary
         function displayVehicleAnalyticsSummary(vehicles) {
             if(!vehicles || vehicles.length === 0) {
+                allAnalyticsVehicles = [];
                 document.getElementById('vehicleAnalyticsSummary').innerHTML = `
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle me-2"></i>
@@ -3121,6 +3176,9 @@
                 `;
                 return;
             }
+            
+            // Store vehicles globally for filtering
+            allAnalyticsVehicles = vehicles;
             
             let html = '<div class="row g-3">';
             
@@ -3183,6 +3241,35 @@
             
             html += '</div>';
             document.getElementById('vehicleAnalyticsSummary').innerHTML = html;
+        }
+        
+        // Filter analytics vehicles
+        function filterAnalyticsVehicles() {
+            const searchTerm = document.getElementById('analyticsSearchBox').value.toLowerCase().trim();
+            
+            if (!searchTerm) {
+                // Show all vehicles if search is empty
+                displayVehicleAnalyticsSummary(allAnalyticsVehicles);
+                return;
+            }
+            
+            // Filter vehicles based on search term
+            const filtered = allAnalyticsVehicles.filter(vehicle => 
+                vehicle.vehicle_id.toLowerCase().includes(searchTerm) ||
+                vehicle.health_status.toLowerCase().includes(searchTerm) ||
+                (vehicle.vehicle_category && vehicle.vehicle_category.toLowerCase().includes(searchTerm))
+            );
+            
+            if (filtered.length === 0) {
+                document.getElementById('vehicleAnalyticsSummary').innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-search me-2"></i>
+                        No vehicles found matching "${searchTerm}"
+                    </div>
+                `;
+            } else {
+                displayVehicleAnalyticsSummary(filtered);
+            }
         }
         
         // Select and load vehicle-specific analytics

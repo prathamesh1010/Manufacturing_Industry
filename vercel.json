@@ -1,24 +1,15 @@
 {
+  "version": 2,
   "builds": [
     {
       "src": "app.py",
-      "use": "@vercel/python",
-      "config": {
-        "maxLambdaSize": "200mb",
-        "runtime": "python3.9",
-        "includeFiles": [
-          "templates/**/*",
-          "static/**/*",
-          "modules/**/*",
-          "automotive_mock_dataset*.csv"
-        ]
-      }
+      "use": "@vercel/python"
     }
   ],
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "app.py"
+      "dest": "/"
     }
   ]
 }

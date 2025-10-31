@@ -30,18 +30,25 @@ from sklearn.exceptions import DataConversionWarning
 warnings.filterwarnings('ignore', category=DataConversionWarning)
 warnings.filterwarnings('ignore', category=UserWarning)
 
-# Ensure logs directory exists before setting up logging handlers
-Config.ensure_logs_directory()
-
 # Configure logging
-logging.basicConfig(
-    level=Config.LOG_LEVEL,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler(Config.LOG_FILE),
-        logging.StreamHandler()
-    ]
-)
+# On Vercel, only use StreamHandler (no file logging due to read-only filesystem except /tmp)
+if Config.IS_VERCEL:
+    logging.basicConfig(
+        level=Config.LOG_LEVEL,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[logging.StreamHandler()]
+    )
+else:
+    # Ensure logs directory exists before setting up logging handlers
+    Config.ensure_logs_directory()
+    logging.basicConfig(
+        level=Config.LOG_LEVEL,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.FileHandler(Config.LOG_FILE),
+            logging.StreamHandler()
+        ]
+    )
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)

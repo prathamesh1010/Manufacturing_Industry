@@ -13,6 +13,9 @@ class Config:
     # Detect Vercel serverless environment (read-only filesystem except /tmp)
     IS_VERCEL = os.getenv('VERCEL', '') != '' or os.getenv('VERCEL_ENV', '') != ''
     DATA_DIR = Path('/tmp') if IS_VERCEL else BASE_DIR
+    # Ensure /tmp directory exists on Vercel
+    if IS_VERCEL:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
     
     # Model configuration
     # On Vercel, store/download the model in /tmp to avoid read-only fs and bundle size limits
