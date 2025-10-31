@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Maintenance System - RUL Prediction</title>
+    <meta name="description" content="AI-powered Remaining Useful Life prediction for automotive components">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3rem 0;
+        }
+        .prediction-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            transition: transform 0.2s;
+        }
+        .prediction-card:hover {
+            transform: translateY(-2px);
+        }
+        .result-alert {
+            border-radius: 10px;
+            border: none;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: translateY(-1px);
+        }
+        footer {
+            background-color: #f8f9fa;
+            padding: 2rem 0;
+            margin-top: 4rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto text-center">
+                    <h1 class="display-4 mb-4 fw-bold">
+                        <i class="fas fa-microchip me-3"></i>
+                        Predictive Maintenance System
+                    </h1>
+                    <p class="lead mb-0">AI-powered Remaining Useful Life (RUL) prediction for automotive components</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <!-- Prediction Card -->
+                <div class="card prediction-card mb-4 border-primary">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-truck me-2"></i>
+                            Vehicle Information
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="vehicleId" class="form-label fw-bold">Vehicle ID / Number</label>
+                                <input type="text" class="form-control" id="vehicleId" 
+                                       placeholder="e.g., V001, TRUCK-123, or Fleet-A1" 
+                                       value="V001">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Enter vehicle identifier
+                                </small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="vehicleCategory" class="form-label fw-bold">Vehicle Category</label>
+                                <select class="form-select" id="vehicleCategory">
+                                    <option value="passenger_car">Passenger Car</option>
+                                    <option value="commercial_truck">Commercial Truck</option>
+                                    <option value="delivery_van">Delivery Van</option>
+                                    <option value="emergency_vehicle">Emergency Vehicle</option>
+                                    <option value="construction_vehicle">Construction Vehicle</option>
+                                </select>
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Different categories have different RUL calculations
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card prediction-card">
+                    <div class="card-header bg-white">
+                        <h4 class="mb-0">
+                            <i class="fas fa-calculator me-2"></i>
+                            RUL Prediction Input
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <form id="predictionForm">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="component" class="form-label">Vehicle Component</label>
+                                    <select class="form-select" id="component" name="component" required>
+                                        <option value="">Select Component...</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="sensor_type" class="form-label">Sensor Type</label>
+                                    <select class="form-select" id="sensor_type" name="sensor_type" required>
+                                        <option value="">Select Sensor Type...</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="sensor_value" class="form-label">Sensor Value</label>
+                                    <input type="number" step="0.01" class="form-control" id="sensor_value" name="sensor_value" required placeholder="Enter sensor value">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="usage_mileage" class="form-label">Usage Mileage</label>
+                                    <input type="number" class="form-control" id="usage_mileage" name="usage_mileage" required placeholder="e.g., 120000">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="ambient_temp" class="form-label">Ambient Temperature (°C)</label>
+                                    <input type="number" step="0.1" class="form-control" id="ambient_temp" name="ambient_temp" required placeholder="e.g., 22.5">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="error_codes" class="form-label">Error Codes</label>
+                                    <select class="form-select" id="error_codes" name="error_codes" required>
+                                        <option value="">Select Error Code...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <button type="button" class="btn btn-outline-secondary btn-lg w-100" onclick="simulateSensorData()">
+                                            <i class="fas fa-random me-2"></i>
+                                            Auto-Fill (Simulate)
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                                            <i class="fas fa-bolt me-2"></i>
+                                            Predict RUL
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div id="resultsSection" style="display: none;">
+                    <div class="card prediction-card">
+                        <div class="card-header bg-white">
+                            <h4 class="mb-0">
+                                <i class="fas fa-chart-line me-2"></i>
+                                Prediction Results
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert result-alert" id="resultAlert">
+                                <h4 class="alert-heading">
+                                    <i class="fas fa-clock me-2"></i>
+                                    Predicted RUL: <span id="rulValue"></span> hours (<span id="rulValueKm"></span> km)
+                                </h4>
+                                <hr>
+                                <p class="mb-0" id="recommendationText"></p>
+                                <div class="mt-3" id="confidenceSection">
+                                    <p class="mb-2">
+                                        <strong>Confidence Level:</strong> 
+                                        <span id="confidenceLevel" class="badge"></span>
+                                        <span id="confidencePercent" class="ms-2"></span>
+                                    </p>
+                                    <p class="mb-0">
+                                        <strong>Range:</strong> 
+                                        <span id="rulRange"></span> hours
+                                    </p>
+                                </div>
+                                <div class="mt-3" id="featureImportance" style="display: none;">
+                                    <hr>
+                                    <h6>Top Features:</h6>
+                                    <div id="featureList"></div>
+                                </div>
+                            </div>
+                            
+                            <h5 class="mt-4">Input Summary</h5>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <tbody id="inputSummary">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading Spinner -->
+                <div id="loadingSpinner" class="text-center" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Analyzing component data and predicting RUL...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load dropdown options on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDropdownOptions();
+        });
+
+        async function loadDropdownOptions() {
+            try {
+                const [componentsRes, sensorsRes, errorsRes] = await Promise.all([
+                    fetch('/get_components'),
+                    fetch('/get_sensor_types'),
+                    fetch('/get_error_codes')
+                ]);
+
+                const components = await componentsRes.json();
+                const sensorTypes = await sensorsRes.json();
+                const errorCodes = await errorsRes.json();
+
+                populateDropdown('component', components);
+                populateDropdown('sensor_type', sensorTypes);
+                populateDropdown('error_codes', errorCodes);
+
+            } catch (error) {
+                console.error('Error loading dropdown options:', error);
+            }
+        }
+
+        function populateDropdown(elementId, options) {
+            const dropdown = document.getElementById(elementId);
+            options.forEach(option => {
+                const optionElement = document.createElement('option');
+                optionElement.value = option;
+                optionElement.textContent = option;
+                dropdown.appendChild(optionElement);
+            });
+        }
+
+        // === SENSOR/COMPONENT -> min/max JS OBJECT (derived from config.py, must be kept in sync) ===
+        const SENSOR_RANGES = {
+            'Engine Block': {
+                'Temp (°C)': [80, 110],
+                'Oil Pressure (psi)': [20, 80],
+                'Vibration (mm/s)': [0, 5],
+            },
+            'Transmission': {
+                'Fluid Temp (°C)': [70, 120],
+                'Pressure (psi)': [30, 90],
+                'Vibration (mm/s)': [0, 6],
+            },
+            'Brake System': {
+                'Brake Pressure (psi)': [800, 2000],
+                'Pad Wear (%)': [0, 100],
+                'Temp (°C)': [30, 150],
+            },
+            'Battery': {
+                'Voltage (V)': [11.8, 14.4],
+                'Current (A)': [0, 200],
+                'SOC (%)': [20, 100],
+                'Temp (°C)': [20, 50],
+            },
+            'Clutch System': {
+                'Hydraulic Pressure (bar)': [10, 50],
+                'Pedal Position (%)': [0, 100],
+                'Temp (°C)': [30, 100],
+            },
+            'Suspension': {
+                'Vibration (mm/s²)': [0, 15],
+                'Ride Height Deviation (mm)': [-5, 5],
+                'Damping Pressure (bar)': [10, 60],
+            },
+            'Fuel System': {
+                'Fuel Pressure (psi)': [35, 60], // Petrol
+                'Fuel Pressure (bar)': [1500, 2500], // Diesel
+                'Flow Rate (L/min)': [1, 5],
+                'Temp (°C)': [20, 80],
+            },
+            'Alternator': {
+                'Output Voltage (V)': [13.5, 14.8],
+                'Current Output (A)': [0, 150],
+                'RPM': [1000, 15000],
+            },
+            'Turbocharger': {
+                'Boost Pressure (psi)': [6, 30],
+                'Shaft Speed (rpm)': [20000, 200000],
+                'Temp (°C)': [100, 300],
+            },
+            'Drive Belts': {
+                'Belt Tension (lbs)': [80, 150],
+                'Vibration (mm/s)': [0, 3],
+                'Temp (°C)': [30, 90],
+            },
+            'Steering System': {
+                'Torque (Nm)': [0, 10],
+                'Hydraulic Pressure (bar)': [30, 60],
+                'Angle Sensor (deg)': [-450, 450],
+            },
+            'Starter': {
+                'Current Draw (A)': [100, 250],
+                'Voltage Drop (V)': [0, 2],
+                'Crank Time (s)': [0.5, 2.5],
+            },
+            'ECU (Engine Control Unit)': {
+                'Voltage (V)': [5, 12],
+                'Temp (°C)': [20, 80],
+                'Processing Load (%)': [10, 90],
+            },
+        };
+
+        function updateFieldPlaceholder(fieldId, component, key) {
+            const input = document.getElementById(fieldId);
+            if (SENSOR_RANGES[component] && SENSOR_RANGES[component][key]) {
+                const [min, max] = SENSOR_RANGES[component][key];
+                input.min = min;
+                input.max = max;
+                input.placeholder = `Range: ${min}–${max}`;
+                return [min, max];
+            } else {
+                input.removeAttribute('min');
+                input.removeAttribute('max');
+                input.placeholder = 'Enter value';
+                return [null, null];
+            }
+        }
+        function updateSensorValuePlaceholder() {
+            const component = document.getElementById('component').value;
+            const sensor = document.getElementById('sensor_type').value;
+            // Main sensor value field depends on sensor type
+            updateFieldPlaceholder('sensor_value', component, sensor);
+            // Try to update ambient_temp, pad wear, etc., if ranges present for this component
+            updateFieldPlaceholder('ambient_temp', component, 'Temp (°C)');
+            updateFieldPlaceholder('usage_mileage', component, 'Usage Mileage'); // fallback, usually not in SENSOR_RANGES
+            // Could extend: updateFieldPlaceholder('pad_wear', component, 'Pad Wear (%)'), etc. as new fields are added
+        }
+        document.getElementById('component').addEventListener('change', updateSensorValuePlaceholder);
+        document.getElementById('sensor_type').addEventListener('change', updateSensorValuePlaceholder);
+        updateSensorValuePlaceholder();
+
+        // Sensor simulation function
+        function simulateSensorData() {
+            // Dropdown values
+            const components = Array.from(document.getElementById('component').options).filter(opt => opt.value !== '').map(opt => opt.value);
+            const sensorTypes = Array.from(document.getElementById('sensor_type').options).filter(opt => opt.value !== '').map(opt => opt.value);
+            const errorCodes = Array.from(document.getElementById('error_codes').options).filter(opt => opt.value !== '').map(opt => opt.value);
+            // Pick component
+            const selectedComponent = getRandomElement(components);
+            document.getElementById('component').value = selectedComponent;
+            // Sensor type in range for component
+            const allSensors = sensorTypes.filter(sens => SENSOR_RANGES[selectedComponent] && SENSOR_RANGES[selectedComponent][sens]);
+            const selectedSensor = getRandomElement(allSensors.length ? allSensors : sensorTypes);
+            document.getElementById('sensor_type').value = selectedSensor;
+            updateSensorValuePlaceholder();
+            // Sensor Value
+            let [min, max] = [0, 100];
+            if (SENSOR_RANGES[selectedComponent] && SENSOR_RANGES[selectedComponent][selectedSensor]) {
+                [min, max] = SENSOR_RANGES[selectedComponent][selectedSensor];
+            }
+            document.getElementById('sensor_value').value = getRandomInRange(min, max);
+            // Ambient Temp, if field exists and range for this component
+            const tempField = document.getElementById('ambient_temp');
+            if (SENSOR_RANGES[selectedComponent] && SENSOR_RANGES[selectedComponent]['Temp (°C)']) {
+                const [tmin, tmax] = SENSOR_RANGES[selectedComponent]['Temp (°C)'];
+                tempField.value = getRandomInRange(tmin, tmax, 1);
+                tempField.min = tmin;
+                tempField.max = tmax;
+                tempField.placeholder = `Range: ${tmin}–${tmax}`;
+            } else {
+                tempField.value = getRandomInRange(-10, 45, 1); // fallback
+                tempField.removeAttribute('min');
+                tempField.removeAttribute('max');
+                tempField.placeholder = 'e.g., 22.5';
+            }
+            // Usage mileage (no strict range per component in your table)
+            document.getElementById('usage_mileage').value = Math.floor(getRandomInRange(10000, 200000, 0));
+            // Error code
+            document.getElementById('error_codes').value = getRandomElement(errorCodes);
+            const form = document.getElementById('predictionForm');
+            form.classList.add('border', 'border-success', 'p-3', 'rounded');
+            setTimeout(() => { form.classList.remove('border', 'border-success'); }, 1500);
+            showNotification('Sensor data simulated successfully!', 'success');
+        }
+
+        // Show notification helper
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+            notification.style.zIndex = '9999';
+            notification.innerHTML = `
+                <i class="fas fa-check-circle me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Handle form submission
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            
+            // Add vehicle information
+            const vehicleId = document.getElementById('vehicleId').value || 'Unknown';
+            const vehicleCategory = document.getElementById('vehicleCategory').value || 'passenger_car';
+            formData.append('vehicle_id', vehicleId);
+            formData.append('vehicle_category', vehicleCategory);
+            
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const resultsSection = document.getElementById('resultsSection');
+
+            // Show loading, hide results
+            loadingSpinner.style.display = 'block';
+            resultsSection.style.display = 'none';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                // Hide loading
+                loadingSpinner.style.display = 'none';
+
+                if (result.success) {
+                    displayResults(result);
+                } else {
+                    alert('Error: ' + result.error);
+                }
+
+            } catch (error) {
+                loadingSpinner.style.display = 'none';
+                alert('Network error: ' + error.message);
+            }
+        });
+
+        function displayResults(result) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultAlert = document.getElementById('resultAlert');
+            const rulValue = document.getElementById('rulValue');
+            const recommendationText = document.getElementById('recommendationText');
+            const inputSummary = document.getElementById('inputSummary');
+            const confidenceLevel = document.getElementById('confidenceLevel');
+            const confidencePercent = document.getElementById('confidencePercent');
+            const rulRange = document.getElementById('rulRange');
+            const featureImportanceDiv = document.getElementById('featureImportance');
+            const featureList = document.getElementById('featureList');
+
+            // Update RUL and recommendation
+            rulValue.textContent = result.predicted_rul;
+            document.getElementById('rulValueKm').textContent = result.predicted_rul_km || Math.round(result.predicted_rul * 40);
+            recommendationText.textContent = result.recommendation;
+
+            // Update confidence information
+            if (result.confidence !== undefined) {
+                const confPercent = (result.confidence * 100).toFixed(1);
+                confidenceLevel.textContent = result.confidence_level;
+                confidenceLevel.className = 'badge ' + 
+                    (result.confidence_level === 'HIGH' ? 'bg-success' : 
+                     result.confidence_level === 'MEDIUM' ? 'bg-warning' : 'bg-danger');
+                confidencePercent.textContent = `${confPercent}%`;
+                rulRange.textContent = `${result.min_rul} - ${result.max_rul} hours (${result.min_rul_km || Math.round(result.min_rul * 40)} - ${result.max_rul_km || Math.round(result.max_rul * 40)} km)`;
+            }
+
+            // Display feature importance if available
+            if (result.feature_importance) {
+                const features = Object.entries(result.feature_importance)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5);
+                
+                featureList.innerHTML = '';
+                features.forEach(([feature, importance]) => {
+                    const progressBar = document.createElement('div');
+                    progressBar.className = 'mb-2';
+                    progressBar.innerHTML = `
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>${feature}</span>
+                            <span>${(importance * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar" role="progressbar" 
+                                 style="width: ${importance * 100}%" 
+                                 aria-valuenow="${importance * 100}" 
+                                 aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    `;
+                    featureList.appendChild(progressBar);
+                });
+                featureImportanceDiv.style.display = 'block';
+            }
+
+            // Set alert style
+            resultAlert.className = `alert result-alert alert-${result.alert_level}`;
+
+            // Update input summary
+            inputSummary.innerHTML = '';
+            for (const [key, value] of Object.entries(result.input_data)) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${key.replace(/_/g, ' ')}</strong></td>
+                    <td>${value}</td>
+                `;
+                inputSummary.appendChild(row);
+            }
+
+            // Show results section
+            resultsSection.style.display = 'block';
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+    <!-- Footer -->
+    <footer class="mt-auto">
+        <div class="container">
+            <div class="row text-center">
+                <div class="col-12">
+                    <p class="text-muted mb-0">
+                        <small>
+                            &copy; 2024 Predictive Maintenance System. 
+                            Powered by Machine Learning & AI.
+                        </small>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

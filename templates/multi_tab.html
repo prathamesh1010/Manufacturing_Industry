@@ -1,0 +1,3605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Maintenance System | Industrial PdM Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.15);
+            --shadow-xl: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            color: #334155;
+        }
+        
+        /* Professional Header */
+        .main-header {
+            background: var(--gradient-2);
+            color: white;
+            padding: 1.5rem 0;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .main-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 10s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; transform: translate(0, 0) scale(1); }
+            50% { opacity: 0.5; transform: translate(-20px, -20px) scale(1.1); }
+        }
+        
+        .main-header .container {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .main-header h2 {
+            font-weight: 700;
+            font-size: 1.75rem;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .main-header i {
+            background: rgba(255,255,255,0.2);
+            padding: 0.5rem;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+        
+        /* Navigation Tabs */
+        .nav-container {
+            background: white;
+            border-radius: 0 0 20px 20px;
+            box-shadow: var(--shadow-md);
+            padding: 0;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+        
+        .nav-pills {
+            border-bottom: 2px solid #e2e8f0;
+            padding: 0.5rem;
+        }
+        
+        .nav-pills .nav-link {
+            border-radius: 12px;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            color: #64748b;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-pills .nav-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: var(--gradient);
+            transition: left 0.3s ease;
+            z-index: -1;
+        }
+        
+        .nav-pills .nav-link:hover {
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .nav-pills .nav-link:hover::before {
+            left: 0;
+        }
+        
+        .nav-pills .nav-link.active {
+            background: var(--gradient);
+            color: white;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+        
+        /* Cards */
+        .card {
+            border: none;
+            border-radius: 18px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            background: white;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .card-header {
+            background: var(--gradient);
+            color: white;
+            border: none;
+            padding: 1.25rem 1.5rem;
+            font-weight: 600;
+        }
+        
+        .card-header h4 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        /* Stat Cards */
+        .stat-card {
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .stat-card .card-body {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .stat-card i {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.8;
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+        }
+        
+        /* Forms */
+        .form-label {
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            outline: none;
+        }
+        
+        /* Buttons */
+        .btn {
+            border-radius: 12px;
+            font-weight: 600;
+            padding: 0.75rem 2rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary {
+            background: var(--gradient-2);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .btn-lg {
+            padding: 1rem 2.5rem;
+            font-size: 1.1rem;
+        }
+        
+        /* Alerts */
+        .alert {
+            border-radius: 12px;
+            border: none;
+            font-weight: 500;
+        }
+        
+        .badge {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        
+        /* Tables */
+        .table {
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .table thead {
+            background: var(--gradient);
+            color: white;
+        }
+        
+        .table tbody tr {
+            transition: all 0.2s ease;
+        }
+        
+        .table tbody tr:hover {
+            background: #f1f5f9;
+            transform: scale(1.01);
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .tab-content {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        /* Loading State */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-header h2 { font-size: 1.25rem; }
+            .nav-pills .nav-link { padding: 0.5rem 1rem; font-size: 0.9rem; }
+            .stat-number { font-size: 2rem; }
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb {
+            background: var(--gradient);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-dark); }
+        
+        /* Result Card */
+        #results {
+            animation: slideUp 0.4s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Status Indicators */
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-success { background: var(--success); box-shadow: 0 0 10px var(--success); }
+        .status-warning { background: var(--warning); box-shadow: 0 0 10px var(--warning); }
+        .status-danger { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+        
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+        
+        .toast {
+            border-radius: 12px;
+            box-shadow: var(--shadow-xl);
+            border: none;
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        /* Footer */
+        .main-footer {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-top: 4rem;
+        }
+        
+        .main-footer p {
+            margin: 0;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+        
+        .main-footer a {
+            color: white;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        
+        .main-footer a:hover {
+            color: #667eea;
+        }
+        
+        /* Enhanced Typography */
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        
+        /* Professional Spinner */
+        .spinner-border-custom {
+            width: 3rem;
+            height: 3rem;
+            border-width: 0.3em;
+        }
+        
+        /* Gradient Text */
+        .gradient-text {
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Enhanced Cards */
+        .card-enhanced {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        
+        .card-enhanced:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-xl);
+        }
+        
+        /* Badge Enhanced */
+        .badge-enhanced {
+            padding: 0.4rem 0.9rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border-radius: 10px;
+            letter-spacing: 0.02em;
+        }
+        
+        /* Component input cards */
+        #componentsInputContainer .card {
+            transition: all 0.3s ease;
+            border-radius: 12px;
+        }
+        
+        #componentsInputContainer .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        #componentsInputContainer .form-control:focus,
+        #componentsInputContainer .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        
+        /* Professional Analytics Dashboard Styles */
+        .analytics-dashboard {
+            padding: 2rem 0;
+        }
+        
+        .analytics-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .analytics-header h3 {
+            font-weight: 700;
+            font-size: 2rem;
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .analytics-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            background: white;
+            margin-bottom: 2rem;
+        }
+        
+        .analytics-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+        }
+        
+        .analytics-card .card-header {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-bottom: 3px solid transparent;
+            border-image: linear-gradient(135deg, #667eea 0%, #764ba2 100%) 1;
+            padding: 1.25rem 1.75rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #1e293b;
+            position: relative;
+        }
+        
+        .analytics-card .card-header::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .analytics-card .card-body {
+            padding: 2rem;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+            transition: all 0.3s ease;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+        
+        .metric-card .metric-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            font-size: 1.75rem;
+        }
+        
+        .metric-card .metric-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin: 0.5rem 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .metric-card .metric-label {
+            color: #64748b;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .health-status-card {
+            border-radius: 16px;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .health-status-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            border-radius: 16px 16px 0 0;
+        }
+        
+        .health-status-card.bg-success::before { background: #10b981; }
+        .health-status-card.bg-warning::before { background: #f59e0b; }
+        .health-status-card.bg-danger::before { background: #ef4444; }
+        
+        .chart-container {
+            position: relative;
+            padding: 1rem;
+            background: linear-gradient(135deg, #fafbfc 0%, #ffffff 100%);
+            border-radius: 12px;
+            margin: 1rem 0;
+        }
+        
+        .analytics-filter-controls {
+            background: white;
+            border-radius: 16px;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .analytics-filter-controls .form-select {
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            padding: 0.65rem 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .analytics-filter-controls .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .overall-dashboard-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.15);
+        }
+        
+        .overall-dashboard-card .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+        }
+        
+        .fleet-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .critical-components-table {
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .critical-components-table thead {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+        
+        .critical-components-table tbody tr {
+            transition: all 0.2s ease;
+        }
+        
+        .critical-components-table tbody tr:hover {
+            background: #fef2f2;
+            transform: scale(1.01);
+        }
+        
+        /* Input validation styles */
+        .form-control.border-success {
+            border-color: #10b981 !important;
+            border-width: 2px !important;
+            background-color: #f0fdf4;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control.border-warning {
+            border-color: #f59e0b !important;
+            border-width: 2px !important;
+            background-color: #fffbeb;
+            transition: all 0.3s ease;
+            animation: pulse-warning 2s ease-in-out;
+        }
+        
+        .form-control.border-danger {
+            border-color: #ef4444 !important;
+            border-width: 2px !important;
+            background-color: #fef2f2;
+            transition: all 0.3s ease;
+        }
+        
+        @keyframes pulse-warning {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+        }
+        
+        @media (max-width: 768px) {
+            .analytics-header {
+                padding: 1.5rem;
+            }
+            
+            .analytics-header h3 {
+                font-size: 1.5rem;
+            }
+            
+            .metric-card .metric-value {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+    <header class="main-header">
+        <div class="container">
+            <h2>
+                <i class="fas fa-microchip"></i>
+                Predictive Maintenance System
+            </h2>
+        </div>
+    </header>
+
+    <nav class="nav-container">
+        <div class="container">
+            <ul class="nav nav-pills nav-justified" id="tabs">
+                <li class="nav-item">
+                    <button class="nav-link active" data-tab="predict">
+                        <i class="fas fa-calculator me-2"></i>
+                        <span class="d-none d-md-inline">Predict RUL</span>
+                        <span class="d-md-none">Predict</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-tab="fleet">
+                        <i class="fas fa-truck me-2"></i>
+                        <span class="d-none d-md-inline">Fleet Dashboard</span>
+                        <span class="d-md-none">Fleet</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-tab="analytics">
+                        <i class="fas fa-chart-line me-2"></i>
+                        <span class="d-none d-md-inline">Analytics</span>
+                        <span class="d-md-none">Analytics</span>
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-tab="scheduler">
+                        <i class="fas fa-tools me-2"></i>
+                        <span class="d-none d-md-inline">Scheduler</span>
+                        <span class="d-md-none">Schedule</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Predict Tab -->
+        <div id="predict-tab" class="tab-content">
+            <div class="card mb-4">
+                <div class="card-header" style="background: var(--gradient); color: white;">
+                    <h4 class="mb-0"><i class="fas fa-calculator me-2"></i>RUL Prediction - All Components</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form id="predictionForm">
+                        <!-- Vehicle Selection -->
+                        <div class="card mb-4 border-primary">
+                            <div class="card-body">
+                                <h5 class="card-title mb-3">
+                                    <i class="fas fa-truck me-2 text-primary"></i>Vehicle Information
+                                </h5>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="vehicleId" class="form-label fw-bold">Vehicle ID / Number</label>
+                                        <input type="text" class="form-control form-control-lg" id="vehicleId" 
+                                               placeholder="e.g., V001, TRUCK-123, or Fleet-A1" 
+                                               value="V001">
+                                        <small class="text-muted">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Enter vehicle identifier (will be used to group components in Fleet Dashboard)
+                                        </small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="vehicleCategory" class="form-label fw-bold">Vehicle Category</label>
+                                        <select class="form-select form-select-lg" id="vehicleCategory">
+                                            <option value="passenger_car">Passenger Car</option>
+                                            <option value="commercial_truck">Commercial Truck</option>
+                                            <option value="delivery_van">Delivery Van</option>
+                                            <option value="emergency_vehicle">Emergency Vehicle</option>
+                                            <option value="construction_vehicle">Construction Vehicle</option>
+                                        </select>
+                                        <small class="text-muted">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Different categories have different RUL calculations based on usage patterns
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="row g-3 mt-2">
+                                    <div class="col-12">
+                                        <div class="alert alert-info mb-0">
+                                            <i class="fas fa-lightbulb me-2"></i>
+                                            <strong>Tip:</strong> Each vehicle can have multiple components. Use the same Vehicle ID when making predictions for different components of the same vehicle. Vehicle category affects RUL calculations based on operational patterns.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-primary border-0 shadow-sm mb-4">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-info-circle fa-3x me-3"></i>
+                                <div>
+                                    <strong class="fs-4">Overall System RUL Prediction</strong>
+                                    <p class="mb-0 mt-2">Enter sensor values for all 13 components below. The system will analyze all components and display a <strong>single overall RUL value</strong> based on the most critical component (minimum RUL).</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="componentsInputContainer" class="row g-3"></div>
+                        <div class="mt-4">
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <button type="button" class="btn btn-outline-secondary btn-lg w-100" onclick="autoFillAllComponents()">
+                                        <i class="fas fa-magic me-2"></i>Auto-Fill All
+                                    </button>
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="button" class="btn btn-outline-danger btn-lg w-100" onclick="clearAllFields()">
+                                        <i class="fas fa-eraser me-2"></i>Clear All
+                                    </button>
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                                        <i class="fas fa-bolt me-2"></i>Predict RUL
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Old Results Section - Now Hidden -->
+            <div id="results" style="display: none;">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Prediction Results</h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <div class="card text-center bg-primary text-white">
+                                    <div class="card-body">
+                                        <i class="fas fa-check-circle fa-3x mb-2"></i>
+                                        <h2 class="mb-0" id="resultsTotal">0</h2>
+                                        <p class="mb-0">Analyzed</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card text-center bg-danger text-white">
+                                    <div class="card-body">
+                                        <i class="fas fa-exclamation-triangle fa-3x mb-2"></i>
+                                        <h2 class="mb-0" id="resultsCritical">0</h2>
+                                        <p class="mb-0">Critical</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card text-center bg-warning text-white">
+                                    <div class="card-body">
+                                        <i class="fas fa-clock fa-3x mb-2"></i>
+                                        <h2 class="mb-0" id="resultsWarning">0</h2>
+                                        <p class="mb-0">Warning</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card text-center bg-success text-white">
+                                    <div class="card-body">
+                                        <i class="fas fa-heartbeat fa-3x mb-2"></i>
+                                        <h2 class="mb-0" id="resultsHealthy">0</h2>
+                                        <p class="mb-0">Healthy</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="resultsGrid" class="row g-3">
+                            <!-- Results will be displayed here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fleet Tab -->
+        <div id="fleet-tab" class="tab-content" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="mb-0"><i class="fas fa-truck text-primary me-2"></i>Fleet Dashboard</h3>
+                <button class="btn btn-outline-primary btn-sm" onclick="loadFleet()">
+                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                </button>
+            </div>
+            
+            <div class="row g-4 mb-4">
+                <div class="col-lg-3 col-md-6">
+                    <div class="card stat-card h-100">
+                        <div class="card-body text-center p-4">
+                            <i class="fas fa-truck fa-3x mb-3"></i>
+                            <h2 class="stat-number mb-2" id="totalVehicles">0</h2>
+                            <p class="text-muted mb-0 text-uppercase small fw-bold">Total Vehicles</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="card stat-card h-100">
+                        <div class="card-body text-center p-4">
+                            <i class="fas fa-check-circle fa-3x mb-3 text-success"></i>
+                            <h2 class="stat-number mb-2 text-success" id="healthyVehicles">0</h2>
+                            <p class="text-muted mb-0 text-uppercase small fw-bold">Healthy</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="card stat-card h-100">
+                        <div class="card-body text-center p-4">
+                            <i class="fas fa-exclamation-triangle fa-3x mb-3 text-warning"></i>
+                            <h2 class="stat-number mb-2 text-warning" id="warningVehicles">0</h2>
+                            <p class="text-muted mb-0 text-uppercase small fw-bold">Warning</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="card stat-card h-100">
+                        <div class="card-body text-center p-4">
+                            <i class="fas fa-exclamation-circle fa-3x mb-3 text-danger"></i>
+                            <h2 class="stat-number mb-2 text-danger" id="criticalVehicles">0</h2>
+                            <p class="text-muted mb-0 text-uppercase small fw-bold">Critical</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Vehicle List -->
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-list me-2"></i>Vehicle Fleet Status</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div id="vehicleList" class="row g-4">
+                        <div class="col-12 text-center py-5">
+                            <div class="loading mx-auto"></div>
+                            <p class="text-muted mt-3">Loading vehicle data...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Vehicle Details Modal -->
+            <div id="vehicleDetailsModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; overflow-y: auto;">
+                <div class="container py-5">
+                    <div class="card shadow-lg" style="max-width: 1200px; margin: 0 auto;">
+                        <div class="card-header bg-primary text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h4 class="mb-0"><i class="fas fa-truck me-2"></i><span id="modalVehicleId">Vehicle</span> - Component Details</h4>
+                                <button class="btn btn-light btn-sm" onclick="closeVehicleModal()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            <div id="vehicleDetailsContent">
+                        <div class="text-center py-5">
+                            <div class="loading mx-auto"></div>
+                                    <p class="text-muted mt-3">Loading component details...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics-tab" class="tab-content analytics-dashboard" style="display: none;">
+            <div class="analytics-header">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <h3 class="mb-2"><i class="fas fa-chart-line me-3"></i>Analytics Dashboard</h3>
+                        <p class="mb-0 opacity-90">Comprehensive insights and performance metrics for your fleet</p>
+                    </div>
+                    <div class="analytics-filter-controls">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-truck"></i>
+                            <select class="form-select" id="analyticsVehicle" onchange="loadAnalytics()">
+                                <option value="">All Vehicles (Fleet)</option>
+                            </select>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-calendar-alt"></i>
+                            <select class="form-select" id="analyticsDays" onchange="loadAnalytics()">
+                                <option value="7">Last 7 days</option>
+                                <option value="30" selected>Last 30 days</option>
+                                <option value="90">Last 90 days</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Overall Dashboard -->
+            <div class="analytics-card overall-dashboard-card" id="overallDashboardSection">
+                <div class="card-header">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h4 class="mb-0 text-white">
+                            <i class="fas fa-globe me-2"></i>Overall Fleet Dashboard
+                        </h4>
+                        <span class="badge bg-light text-dark px-3 py-2">
+                            <i class="fas fa-sync-alt fa-spin me-2"></i>Live Data
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body" id="overallDashboard">
+                    <div class="text-center py-5">
+                        <div class="loading mx-auto"></div>
+                        <p class="text-muted mt-3 mb-0">Loading comprehensive fleet analytics...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Vehicle Analytics Summary -->
+            <div class="analytics-card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-truck me-2"></i>Vehicle Analytics Summary</h4>
+                </div>
+                <div class="card-body" id="vehicleAnalyticsSummary">
+                    <div class="text-center py-4">
+                        <div class="loading mx-auto"></div>
+                        <p class="text-muted mt-3 mb-0">Analyzing vehicle performance data...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recommendations Section -->
+            <div class="analytics-card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Smart Recommendations</h4>
+                </div>
+                <div class="card-body" id="recommendationsSection">
+                    <div class="text-center py-4">
+                        <div class="loading mx-auto"></div>
+                        <p class="text-muted mt-3 mb-0">Generating intelligent recommendations...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-4">
+                <!-- RUL Trend Chart -->
+                <div class="col-lg-8">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-chart-area me-2"></i>RUL Trend Analysis</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="trendChart" height="80"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Component Distribution -->
+                <div class="col-lg-4">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Component Distribution</h4>
+                        </div>
+                        <div class="card-body" id="distributionChart">
+                            <div class="text-center py-4">
+                                <div class="loading mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-4">
+                <!-- Performance Metrics -->
+                <div class="col-lg-12">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Performance Metrics</h4>
+                        </div>
+                        <div class="card-body" id="performanceMetrics">
+                            <div class="text-center py-4">
+                                <div class="loading mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-4">
+                <!-- Vehicle Category Analysis -->
+                <div class="col-lg-6">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-truck me-2"></i>Vehicle Category Analysis</h4>
+                        </div>
+                        <div class="card-body" id="vehicleCategoryAnalysis">
+                            <div class="text-center py-4">
+                                <div class="loading mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Failure Prediction Analysis -->
+                <div class="col-lg-6">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Failure Prediction Analysis</h4>
+                        </div>
+                        <div class="card-body" id="failurePredictionAnalysis">
+                            <div class="text-center py-4">
+                                <div class="loading mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-4">
+                <!-- Maintenance Schedule Optimization -->
+                <div class="col-lg-6">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Maintenance Schedule Optimization</h4>
+                        </div>
+                        <div class="card-body" id="maintenanceSchedule">
+                            <div class="text-center py-4">
+                                <div class="loading mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sensor Correlation Analysis -->
+                <div class="col-lg-6">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-chart-scatter me-2"></i>Sensor Correlation Analysis</h4>
+                        </div>
+                        <div class="card-body" id="sensorCorrelationAnalysis">
+                            <div class="text-center py-4">
+                                <div class="loading mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row g-4 mb-4">
+                <!-- Health Analysis -->
+                <div class="col-lg-6">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-heartbeat me-2"></i>Health Analysis</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="healthChart" height="80"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Cost Estimate -->
+                <div class="col-lg-6">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0">₹ Maintenance Cost Estimate</h4>
+                        </div>
+                        <div class="card-body" id="costEstimate">
+                            <div class="text-center py-4">
+                                <div class="loading mx-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Component RUL Evolution Chart -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-12">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Component RUL Evolution Over Time</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="componentRulEvolutionChart" height="100"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- RUL Distribution by Sensor Type -->
+            <div class="row g-4 mb-4">
+                <div class="col-lg-12">
+                    <div class="analytics-card h-100">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-sensors me-2"></i>RUL Distribution by Sensor Type</h4>
+                        </div>
+                        <div class="card-body" id="sensorRulDistribution">
+                            <div class="text-center py-4">
+                                <div class="loading mx-auto"></div>
+                                <p class="text-muted mt-3 mb-0">Analyzing sensor health data...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scheduler Tab -->
+        <div id="scheduler-tab" class="tab-content" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="mb-0"><i class="fas fa-tools text-primary me-2"></i>Maintenance Scheduler</h3>
+                <div class="d-flex gap-2 align-items-center">
+                    <button class="btn btn-primary btn-sm" onclick="showAddTaskModal()">
+                        <i class="fas fa-plus me-2"></i>Add Task
+                    </button>
+                    <select class="form-select w-auto" id="schedulerVehicle" onchange="loadScheduler()" style="min-width: 120px;">
+                        <option value="">All Vehicles</option>
+                    </select>
+                    <select class="form-select w-auto" id="schedulerDays" onchange="loadScheduler()">
+                        <option value="7">Next 7 days</option>
+                        <option value="30" selected>Next 30 days</option>
+                        <option value="90">Next 90 days</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-calendar-check me-2"></i>Upcoming Maintenance Tasks</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div id="maintenanceList" class="list-group">
+                        <div class="text-center py-5">
+                            <div class="loading mx-auto"></div>
+                            <p class="text-muted mt-3">Loading schedule...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Task Modal -->
+    <div class="modal fade" id="addTaskModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header" style="background: var(--gradient); color: white;">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle me-2"></i>Add Maintenance Task</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="addTaskForm" onsubmit="addMaintenanceTask(event)">
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Vehicle ID (Optional)</label>
+                            <input type="text" class="form-control" id="taskVehicleId" placeholder="e.g., V123">
+                            <small class="text-muted">Leave empty for general maintenance schedules</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Component Name</label>
+                            <input type="text" class="form-control" id="taskComponent" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Predicted RUL (hours)</label>
+                            <input type="number" step="0.01" class="form-control" id="taskRul" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Scheduled Date</label>
+                            <input type="date" class="form-control" id="taskDate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Priority</label>
+                            <select class="form-select" id="taskPriority" required>
+                                <option value="high">🔴 High</option>
+                                <option value="medium" selected>🟡 Medium</option>
+                                <option value="low">🟢 Low</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Notes</label>
+                            <textarea class="form-control" id="taskNotes" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Save Task
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Tab switching
+        document.querySelectorAll('#tabs button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+                document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+                document.getElementById(btn.dataset.tab + '-tab').style.display = 'block';
+                btn.classList.add('active');
+                
+                if(btn.dataset.tab === 'fleet') loadFleet();
+                if(btn.dataset.tab === 'analytics') loadAnalytics();
+                if(btn.dataset.tab === 'scheduler') {
+                    loadVehiclesForScheduler();
+                    loadScheduler();
+                }
+            });
+        });
+
+        // Define all 13 components
+        const allComponents = [
+            'Engine Block', 'Transmission', 'Brake System', 'Battery',
+            'Clutch System', 'Suspension', 'Fuel System', 'Alternator',
+            'Turbocharger', 'Drive Belts', 'Steering System', 'Starter', 'ECU'
+        ];
+        
+        // Component-specific sensor configurations with realistic ranges
+        // NOTE: Must match config.py SENSOR_RANGES exactly
+        const componentSensorConfig = {
+            'Engine Block': {
+                sensorType: 'Pressure (PSI)',
+                range: [200, 700],
+                unit: 'PSI',
+                placeholder: '200-700 PSI'
+            },
+            'Transmission': {
+                sensorType: 'Pressure (PSI)',
+                range: [50, 800],
+                unit: 'PSI',
+                placeholder: '50-800 PSI'
+            },
+            'Brake System': {
+                sensorType: 'Pressure (PSI)',
+                range: [200, 1000],
+                unit: 'PSI',
+                placeholder: '200-1000 PSI'
+            },
+            'Battery': {
+                sensorType: 'Voltage (V)',
+                range: [9, 15],
+                unit: 'V',
+                placeholder: '9-15 V'
+            },
+            'Clutch System': {
+                sensorType: 'Temp (°C)',
+                range: [20, 130],
+                unit: '°C',
+                placeholder: '20-130 °C'
+            },
+            'Suspension': {
+                sensorType: 'Load (kg)',
+                range: [200, 2000],
+                unit: 'kg',
+                placeholder: '200-2000 kg'
+            },
+            'Fuel System': {
+                sensorType: 'Pressure (PSI)',
+                range: [100, 1200],
+                unit: 'PSI',
+                placeholder: '100-1200 PSI'
+            },
+            'Alternator': {
+                sensorType: 'Voltage (V)',
+                range: [11, 16],
+                unit: 'V',
+                placeholder: '11-16 V'
+            },
+            'Turbocharger': {
+                sensorType: 'Speed (RPM)',
+                range: [1000, 150000],
+                unit: 'RPM',
+                placeholder: '1000-150000 RPM'
+            },
+            'Drive Belts': {
+                sensorType: 'Temp (°C)',
+                range: [30, 120],
+                unit: '°C',
+                placeholder: '30-120 °C'
+            },
+            'Steering System': {
+                sensorType: 'Torque (Nm)',
+                range: [0, 150],
+                unit: 'Nm',
+                placeholder: '0-150 Nm'
+            },
+            'Starter': {
+                sensorType: 'Voltage (V)',
+                range: [9, 15],
+                unit: 'V',
+                placeholder: '9-15 V'
+            },
+            'ECU': {
+                sensorType: 'Response Time (ms)',
+                range: [0, 1000],
+                unit: 'ms',
+                placeholder: '0-1000 ms'
+            }
+        };
+        
+        // Load dropdown options and initialize component inputs
+        (async function() {
+            const [sens, err] = await Promise.all([
+                fetch('/get_sensor_types').then(r => r.json()),
+                fetch('/get_error_codes').then(r => r.json())
+            ]);
+            
+            // Generate simple input fields - just component name and sensor value input
+            const container = document.getElementById('componentsInputContainer');
+            
+            container.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="8%">#</th>
+                                <th width="32%"><i class="fas fa-microchip me-2"></i>Component</th>
+                                <th width="25%"><i class="fas fa-tachometer-alt me-2"></i>Sensor Type</th>
+                                <th width="35%"><i class="fas fa-sliders-h me-2"></i>Sensor Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${allComponents.map((component, idx) => {
+                                const config = componentSensorConfig[component] || { sensorType: 'Sensor', range: [0, 100], unit: '', placeholder: 'Enter value' };
+                                return `
+                                <tr id="component-row-${idx}">
+                                    <td class="text-center fw-bold text-muted">${idx + 1}</td>
+                                    <td>
+                                        <strong class="text-primary">${component}</strong>
+                                        <input type="hidden" name="component_${idx}" value="${component}">
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">${config.sensorType}</small>
+                                    </td>
+                                    <td>
+                                        <input type="number" 
+                                               step="0.01" 
+                                               class="form-control form-control-lg" 
+                                               name="sensor_value_${idx}" 
+                                               placeholder="${config.placeholder}"
+                                               data-component="${component}"
+                                               data-suggested-min="${config.range[0]}"
+                                               data-suggested-max="${config.range[1]}"
+                                               required>
+                                        <small class="text-muted">Suggested range: ${config.range[0]} - ${config.range[1]} ${config.unit} (any value accepted)</small>
+                                    </td>
+                                </tr>
+                            `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Single RUL Result Display -->
+                <div id="rulResultCard" class="card border-primary border-3 mt-4" style="display: none;">
+                    <div class="card-body text-center p-5">
+                        <h3 class="text-muted mb-3">
+                            <i class="fas fa-clock me-2"></i>Overall System RUL
+                        </h3>
+                        <div id="finalRulDisplay" class="display-1 fw-bold text-primary mb-3">
+                            -- hours
+                        </div>
+                        <div id="rulStatus" class="alert alert-info mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Awaiting prediction...
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add event listeners for real-time range validation
+            const inputs = document.querySelectorAll('input[name^="sensor_value_"]');
+            inputs.forEach(input => {
+                const component = input.dataset.component;
+                const config = componentSensorConfig[component];
+                
+                if (config) {
+                    // Add input event listener for real-time validation
+                    input.addEventListener('input', function() {
+                        const value = parseFloat(this.value);
+                        const min = config.range[0];
+                        const max = config.range[1];
+                        
+                        // Remove previous validation classes
+                        this.classList.remove('border-danger', 'border-info', 'border-success');
+                        
+                        // Add appropriate border color based on value
+                        if (this.value === '') {
+                            // Empty value - no validation needed
+                            return;
+                        } else if (isNaN(value)) {
+                            this.classList.add('border-danger');
+                            this.title = 'Invalid number format';
+                        } else if (value < min || value > max) {
+                            this.classList.add('border-info');
+                            // Show info tooltip (not a warning since it's accepted)
+                            this.title = `Info: Value ${value} ${config.unit} outside suggested range (${min} - ${max} ${config.unit}). Will be accepted for prediction.`;
+                        } else {
+                            this.classList.add('border-success');
+                            this.title = `Value within suggested range`;
+                        }
+                    });
+                    
+                    // Add blur event to remove temporary validation classes after a delay
+                    input.addEventListener('blur', function() {
+                        setTimeout(() => {
+                            if (this.value) {
+                                const value = parseFloat(this.value);
+                                const min = config.range[0];
+                                const max = config.range[1];
+                                
+                                if (!isNaN(value) && value >= min && value <= max) {
+                                    this.classList.remove('border-success', 'border-info');
+                                }
+                            } else {
+                                this.classList.remove('border-danger', 'border-info', 'border-success');
+                            }
+                        }, 1500);
+                    });
+                }
+            });
+        })();
+
+        // Auto-fill all components with simulated sensor data based on component-specific ranges
+        function autoFillAllComponents() {
+            // Fill all sensor value inputs with component-specific ranges
+            for (let i = 0; i < allComponents.length; i++) {
+                const component = allComponents[i];
+                const input = document.querySelector(`input[name="sensor_value_${i}"]`);
+                
+                if (input && componentSensorConfig[component]) {
+                    const config = componentSensorConfig[component];
+                    const min = config.range[0];
+                    const max = config.range[1];
+                    
+                    // Generate random value within the specific component's range
+                    const randomValue = (Math.random() * (max - min) + min).toFixed(2);
+                    input.value = randomValue;
+                    
+                    // Add animation
+                    input.classList.add('border-success');
+                    setTimeout(() => {
+                        input.classList.remove('border-success');
+                    }, 1000);
+                }
+            }
+            
+            // Show success notification
+            showToast('All fields auto-filled with realistic component-specific sensor data!', 'success');
+        }
+        
+        // Clear all input fields
+        function clearAllFields() {
+            for (let i = 0; i < allComponents.length; i++) {
+                const input = document.querySelector(`input[name="sensor_value_${i}"]`);
+                if (input) {
+                    input.value = '';
+                }
+            }
+            
+            // Hide result card
+            document.getElementById('rulResultCard').style.display = 'none';
+            
+            showToast('All fields cleared', 'info');
+        }
+        
+        // Toast notification helper
+        function showToast(message, type = 'info') {
+            const colors = {
+                'success': 'bg-success',
+                'info': 'bg-info',
+                'warning': 'bg-warning',
+                'danger': 'bg-danger'
+            };
+            
+            const toast = document.createElement('div');
+            toast.className = `position-fixed top-0 end-0 m-3 p-3 ${colors[type]} text-white rounded shadow-lg`;
+            toast.style.zIndex = '9999';
+            toast.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-check-circle me-2 fa-lg"></i>
+                    <strong>${message}</strong>
+                </div>
+            `;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // Form submission - Get single RUL from all component values
+        document.getElementById('predictionForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            
+            // Note: Out-of-range values are now accepted without restrictions
+            // Log any out-of-range values for informational purposes only
+            for (let i = 0; i < allComponents.length; i++) {
+                const input = document.querySelector(`input[name="sensor_value_${i}"]`);
+                const component = allComponents[i];
+                const config = componentSensorConfig[component];
+                
+                if (input && input.value && config) {
+                    const value = parseFloat(input.value);
+                    const min = config.range[0];
+                    const max = config.range[1];
+                    
+                    if (!isNaN(value) && (value < min || value > max)) {
+                        console.log(`Info: ${component} value ${value} ${config.unit} is outside suggested range ${min}-${max} ${config.unit}. Proceeding with prediction.`);
+                    }
+                }
+            }
+            
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalHtml = submitBtn.innerHTML;
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Analyzing all components...';
+            
+            // Show result card in loading state
+            const resultCard = document.getElementById('rulResultCard');
+            const finalDisplay = document.getElementById('finalRulDisplay');
+            const statusDiv = document.getElementById('rulStatus');
+            
+            resultCard.style.display = 'block';
+            resultCard.className = 'card border-primary border-3 mt-4';
+            finalDisplay.innerHTML = '<span class="spinner-border spinner-border-lg"></span>';
+            statusDiv.innerHTML = '<i class="fas fa-sync fa-spin me-2"></i>Calculating overall system RUL...';
+            statusDiv.className = 'alert alert-info mb-0';
+            
+            try {
+                // Get vehicle ID from form
+                const vehicleId = document.getElementById('vehicleId').value || 'Unknown';
+                const vehicleCategory = document.getElementById('vehicleCategory').value || 'passenger_car';
+                
+                // Use default values for common parameters
+                const usageMileage = 50000;  // Default mileage
+                const ambientTemp = 25;       // Default temperature
+                const errorCodes = 'Unknown';    // Default error code (no errors)
+                const sensorType = 'Temp (°C)'; // Default sensor type (fallback)
+                
+                const predictions = [];
+                
+                // Predict for each component
+                for (let i = 0; i < allComponents.length; i++) {
+                    const component = document.querySelector(`input[name="component_${i}"]`).value;
+                    const sensorValueInput = document.querySelector(`input[name="sensor_value_${i}"]`);
+                    const sensorValue = parseFloat(sensorValueInput.value);
+                    
+                    // Get component-specific sensor type
+                    const componentSensorType = componentSensorConfig[component]?.sensorType || sensorType;
+                    
+                    // Highlight current row being processed
+                    const row = document.getElementById(`component-row-${i}`);
+                    row.className = 'table-active';
+                    
+                    // Create form data
+                    const formData = new FormData();
+                    formData.append('vehicle_id', vehicleId);
+                    formData.append('vehicle_category', vehicleCategory);
+                    formData.append('component', component);
+                    formData.append('sensor_type', componentSensorType);
+                    formData.append('sensor_value', sensorValue);
+                    formData.append('usage_mileage', usageMileage);
+                    formData.append('ambient_temp', ambientTemp);
+                    formData.append('error_codes', errorCodes);
+                    formData.append('failure_label', 0);
+                    
+                    const res = await fetch('/predict', { method: 'POST', body: formData });
+                    const data = await res.json();
+                    
+                    if(data.success) {
+                        predictions.push({
+                            component: component,
+                            rul: data.predicted_rul,
+                            rul_km: data.predicted_rul_km
+                        });
+                        row.className = 'table-success';
+                    } else {
+                        row.className = 'table-danger';
+                    }
+                }
+                
+                // Calculate the minimum RUL (most critical component determines system RUL)
+                const minRul = Math.min(...predictions.map(p => p.rul));
+                const minRulKm = Math.min(...predictions.map(p => p.rul_km));
+                const avgRul = predictions.reduce((sum, p) => sum + p.rul, 0) / predictions.length;
+                const avgRulKm = predictions.reduce((sum, p) => sum + p.rul_km, 0) / predictions.length;
+                const criticalComponent = predictions.find(p => p.rul === minRul);
+                
+                // Determine status based on minimum RUL
+                let color, icon, status, message;
+                if (minRul < 100) {
+                    color = 'danger';
+                    icon = 'fa-exclamation-circle';
+                    status = 'CRITICAL';
+                    message = `⚠️ CRITICAL: System requires immediate maintenance! The ${criticalComponent.component} is the limiting component.`;
+                } else if (minRul < 200) {
+                    color = 'warning';
+                    icon = 'fa-exclamation-triangle';
+                    status = 'WARNING';
+                    message = `⚡ WARNING: Schedule maintenance soon. The ${criticalComponent.component} needs attention.`;
+                } else {
+                    color = 'success';
+                    icon = 'fa-check-circle';
+                    status = 'HEALTHY';
+                    message = `✅ HEALTHY: All systems operating normally. The ${criticalComponent.component} has the lowest RUL but is still in good condition.`;
+                }
+                
+                // Update display with final RUL
+                resultCard.className = `card border-${color} border-3 mt-4 shadow-lg`;
+                finalDisplay.className = `display-1 fw-bold text-${color}`;
+                finalDisplay.innerHTML = `
+                    <div><i class="fas ${icon} me-3"></i>${Math.round(minRul)} hours</div>
+                    <div class="fs-2 mt-2">${Math.round(minRulKm).toLocaleString()} km</div>
+                `;
+                
+                statusDiv.className = `alert alert-${color} mb-3`;
+                statusDiv.innerHTML = `
+                    <div class="fs-5 mb-2"><strong>${status}</strong></div>
+                    <div>${message}</div>
+                    <hr class="my-3">
+                    <div class="row text-start">
+                        <div class="col-md-4">
+                            <small><strong>Critical Component:</strong></small><br>
+                            <strong>${criticalComponent.component}</strong>
+                        </div>
+                        <div class="col-md-4">
+                            <small><strong>Minimum RUL:</strong></small><br>
+                            <strong>${Math.round(minRul)} hours</strong><br>
+                            <small class="text-muted">(${Math.round(minRulKm).toLocaleString()} km)</small>
+                        </div>
+                        <div class="col-md-4">
+                            <small><strong>Average RUL:</strong></small><br>
+                            <strong>${Math.round(avgRul)} hours</strong><br>
+                            <small class="text-muted">(${Math.round(avgRulKm).toLocaleString()} km)</small>
+                        </div>
+                    </div>
+                `;
+                
+                // Scroll to result
+                resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
+                showToast(`✅ System RUL: ${Math.round(minRul)} hours (${Math.round(minRulKm).toLocaleString()} km) - ${status}`, 'success');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                statusDiv.className = 'alert alert-danger mb-0';
+                statusDiv.innerHTML = '<i class="fas fa-times-circle me-2"></i>Failed to calculate RUL. Please try again.';
+                showToast('❌ Failed to make predictions. Please try again.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalHtml;
+            }
+        });
+        
+        // Display batch prediction results
+        function displayBatchResults(predictions) {
+            // Calculate statistics
+            const critical = predictions.filter(p => p.predicted_rul < 100).length;
+            const warning = predictions.filter(p => p.predicted_rul >= 100 && p.predicted_rul < 200).length;
+            const healthy = predictions.filter(p => p.predicted_rul >= 200).length;
+            
+            document.getElementById('resultsTotal').textContent = predictions.length;
+            document.getElementById('resultsCritical').textContent = critical;
+            document.getElementById('resultsWarning').textContent = warning;
+            document.getElementById('resultsHealthy').textContent = healthy;
+            
+            // Display individual results
+            const grid = document.getElementById('resultsGrid');
+            grid.innerHTML = '';
+            
+            predictions.forEach(pred => {
+                const alertClass = pred.predicted_rul < 100 ? 'critical' : pred.predicted_rul < 200 ? 'warning' : 'normal';
+                const icon = pred.predicted_rul < 100 ? 'fa-exclamation-circle' : pred.predicted_rul < 200 ? 'fa-exclamation-triangle' : 'fa-check-circle';
+                const color = pred.predicted_rul < 100 ? 'danger' : pred.predicted_rul < 200 ? 'warning' : 'success';
+                
+                grid.innerHTML += `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card border-${color} border-3 h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5><i class="fas ${icon} text-${color} me-2"></i>${pred.component}</h5>
+                                    <span class="badge bg-${color}">${pred.alert_level}</span>
+                                </div>
+                                
+                                <div class="text-center mb-3">
+                                    <div class="display-6 fw-bold text-${color}">${Math.round(pred.predicted_rul)}h</div>
+                                    <div class="fs-5 fw-semibold text-${color}">${Math.round(pred.predicted_rul_km)} km</div>
+                                    <small class="text-muted">Remaining Useful Life</small>
+                                </div>
+                                
+                                <div class="mb-2">
+                                    <small class="text-muted d-block mb-1"><i class="fas fa-wifi me-1"></i>${pred.sensor_type}: ${pred.sensor_value}</small>
+                                    <small class="text-muted d-block mb-1"><i class="fas fa-road me-1"></i>${Math.round(pred.usage_mileage)} miles</small>
+                                    <small class="text-muted d-block mb-1"><i class="fas fa-thermometer-half me-1"></i>${pred.ambient_temp}°C</small>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <small class="text-muted d-block mb-1"><strong>Confidence:</strong> ${(pred.confidence * 100).toFixed(0)}%</small>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-${color}" style="width: ${pred.confidence * 100}%"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-${color} mb-0 py-2">
+                                    <small class="d-block"><i class="fas fa-info-circle me-1"></i>${pred.recommendation}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Fleet Dashboard - Load Vehicles
+        async function loadFleet() {
+            try {
+                document.getElementById('vehicleList').innerHTML = `
+                    <div class="col-12 text-center py-5">
+                        <div class="loading mx-auto"></div>
+                        <p class="text-muted mt-3">Loading vehicle data...</p>
+                    </div>
+                `;
+                
+                const res = await fetch('/api/vehicles');
+                const data = await res.json();
+                
+                if(data.success && data.vehicles && data.vehicles.length > 0) {
+                    // Update stats
+                    document.getElementById('totalVehicles').textContent = data.count;
+                    document.getElementById('healthyVehicles').textContent = data.vehicles.filter(v => v.status === 'HEALTHY').length;
+                    document.getElementById('warningVehicles').textContent = data.vehicles.filter(v => v.status === 'WARNING').length;
+                    document.getElementById('criticalVehicles').textContent = data.vehicles.filter(v => v.status === 'CRITICAL').length;
+                    
+                    // Display vehicles
+                    let html = '';
+                    data.vehicles.forEach(vehicle => {
+                        const statusIcon = {
+                            'HEALTHY': 'fa-check-circle',
+                            'WARNING': 'fa-exclamation-triangle',
+                            'CRITICAL': 'fa-exclamation-circle'
+                        }[vehicle.status];
+                        
+                        html += `
+                            <div class="col-lg-4 col-md-6">
+                                <div class="card h-100 border-${vehicle.status_color} hover-card" style="cursor: pointer;" onclick="showVehicleDetails('${vehicle.vehicle_id}')">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-3">
+                                            <h5 class="mb-0">
+                                                <i class="fas fa-truck me-2 text-${vehicle.status_color}"></i>
+                                                ${vehicle.vehicle_id}
+                                            </h5>
+                                            <span class="badge bg-${vehicle.status_color}">${vehicle.status}</span>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <div class="text-center">
+                                                <i class="fas ${statusIcon} fa-3x text-${vehicle.status_color} mb-2"></i>
+                                                <h3 class="fw-bold text-${vehicle.status_color} mb-0">${Math.round(vehicle.min_rul)}h</h3>
+                                                <div class="fs-6 text-muted">${Math.round(vehicle.min_rul_km).toLocaleString()} km</div>
+                                                <small class="text-muted">Minimum RUL</small>
+                                            </div>
+                                        </div>
+                                        
+                                        <hr>
+                                        
+                                        <div class="row text-center small">
+                                            <div class="col-4">
+                                                <div class="text-muted">Components</div>
+                                                <strong>${vehicle.component_count}</strong>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="text-muted">Avg RUL</div>
+                                                <strong>${Math.round(vehicle.avg_rul)}h</strong>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="text-muted">Category</div>
+                                                <strong class="text-capitalize">${vehicle.vehicle_category || 'Passenger Car'}</strong>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mt-3 text-center">
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i>
+                                                Updated: ${new Date(vehicle.last_updated).toLocaleString()}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    document.getElementById('vehicleList').innerHTML = html;
+                } else {
+                    document.getElementById('vehicleList').innerHTML = `
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                No vehicle data available. Make predictions with vehicle_id to see fleet!
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('totalVehicles').textContent = '0';
+                    document.getElementById('healthyVehicles').textContent = '0';
+                    document.getElementById('warningVehicles').textContent = '0';
+                    document.getElementById('criticalVehicles').textContent = '0';
+                }
+            } catch (error) {
+                console.error('Error loading fleet:', error);
+                document.getElementById('vehicleList').innerHTML = `
+                    <div class="col-12">
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Failed to load vehicle data. Please try again.
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        // Show Vehicle Details Modal
+        async function showVehicleDetails(vehicleId) {
+            document.getElementById('modalVehicleId').textContent = vehicleId;
+            document.getElementById('vehicleDetailsModal').style.display = 'block';
+            document.getElementById('vehicleDetailsContent').innerHTML = `
+                <div class="text-center py-5">
+                    <div class="loading mx-auto"></div>
+                    <p class="text-muted mt-3">Loading component details...</p>
+                </div>
+            `;
+            
+            try {
+                const res = await fetch(`/api/vehicle/${vehicleId}`);
+                const data = await res.json();
+                
+                if(data.success) {
+                    let html = `
+                        <div class="alert alert-${data.overall_status === 'CRITICAL' ? 'danger' : data.overall_status === 'WARNING' ? 'warning' : 'success'} mb-4">
+                            <h5 class="mb-0">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Overall Status: ${data.overall_status} - Minimum RUL: ${data.min_rul} hours
+                            </h5>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                        <th>Component</th>
+                                        <th>Sensor</th>
+                                        <th>RUL (hours)</th>
+                                        <th>RUL (km)</th>
+                                        <th>Mileage</th>
+                                        <th>Recommendation</th>
+                            </tr>
+                        </thead>
+                                <tbody>
+                    `;
+                    
+                    data.components.forEach(comp => {
+                        const rulClass = comp.predicted_rul < 100 ? 'danger' : comp.predicted_rul < 200 ? 'warning' : 'success';
+                        html += `
+                            <tr>
+                                <td><strong>${comp.component}</strong></td>
+                                <td>${comp.sensor_type}</td>
+                                <td><span class="badge bg-${rulClass}">${Math.round(comp.predicted_rul)}h</span></td>
+                                <td><span class="badge bg-${rulClass}">${Math.round(comp.predicted_rul_km).toLocaleString()} km</span></td>
+                                <td>${Math.round(comp.usage_mileage).toLocaleString()} mi</td>
+                                <td><small>${comp.recommendation}</small></td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += `</tbody></table></div>`;
+                    document.getElementById('vehicleDetailsContent').innerHTML = html;
+                } else {
+                    document.getElementById('vehicleDetailsContent').innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            ${data.error || 'Failed to load vehicle details'}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading vehicle details:', error);
+                document.getElementById('vehicleDetailsContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Failed to load vehicle details. Please try again.
+                    </div>
+                `;
+            }
+        }
+        
+        // Close Vehicle Modal
+        function closeVehicleModal() {
+            document.getElementById('vehicleDetailsModal').style.display = 'none';
+        }
+
+        // Analytics
+        let trendChart, distributionChart, healthChart, componentRulEvolutionChart;
+        async function loadAnalytics() {
+            const days = document.getElementById('analyticsDays').value;
+            const vehicleId = document.getElementById('analyticsVehicle').value;
+            
+            try {
+                // Load vehicle summary first to populate vehicle selector
+                const vehicleSummaryRes = await fetch('/api/analytics/vehicle-summary');
+                const vehicleSummaryData = await vehicleSummaryRes.json();
+                
+                if(vehicleSummaryData.success && vehicleSummaryData.data) {
+                    // Populate vehicle selector
+                    const vehicleSelect = document.getElementById('analyticsVehicle');
+                    vehicleSelect.innerHTML = '<option value="">All Vehicles (Fleet)</option>';
+                    vehicleSummaryData.data.forEach(vehicle => {
+                        const option = document.createElement('option');
+                        option.value = vehicle.vehicle_id;
+                        option.textContent = `${vehicle.vehicle_id} (${vehicle.health_status})`;
+                        if(vehicleId === vehicle.vehicle_id) {
+                            option.selected = true;
+                        }
+                        vehicleSelect.appendChild(option);
+                    });
+                    
+                    // Display vehicle analytics summary
+                    displayVehicleAnalyticsSummary(vehicleSummaryData.data);
+                }
+                
+                // Load all analytics in parallel with vehicle filtering
+                const vehicleParam = vehicleId ? `?vehicle_id=${vehicleId}` : '';
+                const [overallDashboardRes, trendRes, distRes, healthRes, recRes, costRes, perfRes, vehicleRes, failureRes, scheduleRes, sensorRes,
+                        vehicleHealthRes, vehicleCostRes, componentRulEvolutionRes, sensorRulDistributionRes] = await Promise.all([
+                    fetch('/api/analytics/overall-dashboard'),
+                    fetch(`/api/analytics/trends?days=${days}`),
+                    fetch('/api/analytics/distribution'),
+                    fetch('/api/analytics/health'), // Overall health
+                    fetch('/api/analytics/recommendations'),
+                    fetch('/api/analytics/cost'), // Overall cost
+                    fetch(`/api/analytics/performance-metrics${vehicleParam}`),
+                    fetch('/api/analytics/vehicle-categories'),
+                    fetch('/api/analytics/failure-prediction'),
+                    fetch('/api/analytics/maintenance-schedule'),
+                    fetch(`/api/analytics/sensor-correlation${vehicleParam}`),
+                    vehicleId ? fetch(`/api/analytics/vehicle/${vehicleId}/health`) : Promise.resolve({json: async () => ({success: false, data: null})}),
+                    vehicleId ? fetch(`/api/analytics/vehicle/${vehicleId}/cost`) : Promise.resolve({json: async () => ({success: false, data: null})}),
+                    fetch(`/api/analytics/component-rul-evolution?days=${days}`),
+                    fetch('/api/analytics/sensor-rul-distribution')
+                ]);
+                
+                const overallDashboardData = await overallDashboardRes.json();
+                const trendData = await trendRes.json();
+                const distData = await distRes.json();
+                const healthData = await healthRes.json();
+                const recData = await recRes.json();
+                const costData = await costRes.json();
+                const perfData = await perfRes.json();
+                const vehicleData = await vehicleRes.json();
+                const failureData = await failureRes.json();
+                const scheduleData = await scheduleRes.json();
+                const sensorData = await sensorRes.json();
+                const vehicleHealthData = await vehicleHealthRes.json();
+                const vehicleCostData = await vehicleCostRes.json();
+                const componentRulEvolutionData = await componentRulEvolutionRes.json();
+                const sensorRulDistributionData = await sensorRulDistributionRes.json();
+                
+                // Load Overall Dashboard
+                if(overallDashboardData.success && overallDashboardData.data) {
+                    const dashboard = overallDashboardData.data;
+                    const overview = dashboard.fleet_overview || {};
+                    const health = dashboard.health_status || {};
+                    const alerts = dashboard.alerts || {};
+                    const activity = dashboard.activity || {};
+                    const cost = dashboard.cost_estimate || {};
+                    
+                    const healthStatusColor = alerts.fleet_health_status === 'CRITICAL' ? 'danger' : 
+                                             alerts.fleet_health_status === 'WARNING' ? 'warning' : 'success';
+                    
+                    let html = `
+                        <div class="alert alert-${healthStatusColor} mb-4 shadow-sm" style="border-radius: 16px; border: none;">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                                <div>
+                                    <h5 class="mb-2 fw-bold">
+                                        <i class="fas fa-${alerts.fleet_health_status === 'CRITICAL' ? 'exclamation-circle' : alerts.fleet_health_status === 'WARNING' ? 'exclamation-triangle' : 'check-circle'} me-2"></i>
+                                        Fleet Status: <span class="fleet-status-badge bg-${healthStatusColor} text-white">${alerts.fleet_health_status}</span>
+                                    </h5>
+                                    <p class="mb-0 opacity-90">
+                                        <i class="fas fa-chart-line me-2"></i>Fleet Health Score: <strong>${health.health_score}%</strong> | 
+                                        <i class="fas fa-exclamation-triangle me-2"></i>Critical Components: <strong>${health.critical_count}</strong> | 
+                                        <i class="fas fa-truck me-2"></i>Vehicles Needing Attention: <strong>${alerts.vehicles_needing_attention}</strong>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-3">
+                                <div class="metric-card text-center">
+                                    <div class="metric-icon bg-primary bg-opacity-10 text-primary mb-3">
+                                        <i class="fas fa-truck"></i>
+                                    </div>
+                                    <div class="metric-value">${overview.total_vehicles || 0}</div>
+                                    <div class="metric-label">Total Vehicles</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="metric-card text-center">
+                                    <div class="metric-icon bg-info bg-opacity-10 text-info mb-3">
+                                        <i class="fas fa-microchip"></i>
+                                    </div>
+                                    <div class="metric-value">${overview.total_components || 0}</div>
+                                    <div class="metric-label">Components</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="metric-card text-center">
+                                    <div class="metric-icon bg-success bg-opacity-10 text-success mb-3">
+                                        <i class="fas fa-chart-line"></i>
+                                    </div>
+                                    <div class="metric-value">${overview.total_predictions || 0}</div>
+                                    <div class="metric-label">Predictions</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="metric-card text-center">
+                                    <div class="metric-icon bg-warning bg-opacity-10 text-warning mb-3">
+                                        <i class="fas fa-clock"></i>
+                                    </div>
+                                    <div class="metric-value">${overview.avg_rul_hours || 0}h</div>
+                                    <div class="metric-label">Avg RUL</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-4">
+                                <div class="stat-card health-status-card bg-success bg-opacity-10">
+                                    <div class="text-center">
+                                        <div class="stat-card-icon bg-success text-white mx-auto mb-3">
+                                            <i class="fas fa-check-circle"></i>
+                                        </div>
+                                        <h5 class="text-success fw-bold mb-2">Healthy</h5>
+                                        <div class="display-4 fw-bold text-success">${health.healthy_count || 0}</div>
+                                        <small class="text-muted fw-semibold">Components</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-card health-status-card bg-warning bg-opacity-10">
+                                    <div class="text-center">
+                                        <div class="stat-card-icon bg-warning text-white mx-auto mb-3">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                        </div>
+                                        <h5 class="text-warning fw-bold mb-2">At Risk</h5>
+                                        <div class="display-4 fw-bold text-warning">${health.at_risk_count || 0}</div>
+                                        <small class="text-muted fw-semibold">Components</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-card health-status-card bg-danger bg-opacity-10">
+                                    <div class="text-center">
+                                        <div class="stat-card-icon bg-danger text-white mx-auto mb-3">
+                                            <i class="fas fa-exclamation-circle"></i>
+                                        </div>
+                                        <h5 class="text-danger fw-bold mb-2">Critical</h5>
+                                        <div class="display-4 fw-bold text-danger">${health.critical_count || 0}</div>
+                                        <small class="text-muted fw-semibold">Components</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-6">
+                                <div class="stat-card">
+                                    <div class="card-header bg-light border-0 mb-3" style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important; border-radius: 12px;">
+                                        <h6 class="mb-0 fw-bold"><i class="fas fa-info-circle me-2 text-primary"></i>Key Metrics</h6>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-light rounded">
+                                            <span class="fw-semibold"><i class="fas fa-heartbeat me-2 text-${healthStatusColor}"></i>Health Score:</span>
+                                            <strong class="text-${healthStatusColor} fs-4">${health.health_score}%</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-light rounded">
+                                            <span class="fw-semibold"><i class="fas fa-arrow-down me-2 text-danger"></i>Min RUL:</span>
+                                            <strong class="fs-5">${overview.min_rul_hours || 0}h</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-light rounded">
+                                            <span class="fw-semibold"><i class="fas fa-arrow-up me-2 text-success"></i>Max RUL:</span>
+                                            <strong class="fs-5">${overview.max_rul_hours || 0}h</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+                                            <span class="fw-semibold"><i class="fas fa-certificate me-2 text-info"></i>Avg Confidence:</span>
+                                            <strong class="fs-5">${(overview.avg_confidence || 0).toFixed(2)}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="stat-card">
+                                    <div class="card-header bg-light border-0 mb-3" style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important; border-radius: 12px;">
+                                        <h6 class="mb-0 fw-bold"><span class="text-success">₹</span> Fleet Maintenance Cost</h6>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-danger bg-opacity-10 rounded">
+                                            <span class="fw-semibold"><i class="fas fa-exclamation-circle me-2 text-danger"></i>Critical:</span>
+                                            <strong class="text-danger fs-4">₹${(cost.critical/100000).toFixed(2)}L</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-warning bg-opacity-10 rounded">
+                                            <span class="fw-semibold"><i class="fas fa-exclamation-triangle me-2 text-warning"></i>High Priority:</span>
+                                            <strong class="text-warning fs-4">₹${(cost.high/100000).toFixed(2)}L</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-info bg-opacity-10 rounded">
+                                            <span class="fw-semibold"><i class="fas fa-info-circle me-2 text-info"></i>Medium Priority:</span>
+                                            <strong class="text-info fs-4">₹${(cost.medium/100000).toFixed(2)}L</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center p-3 bg-primary bg-opacity-10 rounded">
+                                            <span class="fw-bold fs-6"><i class="fas fa-calculator me-2 text-primary"></i>Total:</span>
+                                            <strong class="text-primary fs-3">₹${(cost.total/100000).toFixed(2)}L</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    
+                    if(dashboard.critical_components && dashboard.critical_components.length > 0) {
+                        html += `
+                            <div class="mt-4">
+                                <h6 class="text-danger mb-3 fw-bold">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>Top Critical Components Requiring Immediate Attention
+                                </h6>
+                                <div class="table-responsive">
+                                    <table class="table critical-components-table">
+                                        <thead>
+                                            <tr>
+                                                <th><i class="fas fa-microchip me-2"></i>Component</th>
+                                                <th><i class="fas fa-list me-2"></i>Count</th>
+                                                <th><i class="fas fa-chart-line me-2"></i>Avg RUL</th>
+                                                <th><i class="fas fa-arrow-down me-2"></i>Min RUL</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>`;
+                        dashboard.critical_components.forEach(comp => {
+                            html += `
+                                <tr>
+                                    <td><strong class="text-dark">${comp.component}</strong></td>
+                                    <td><span class="badge bg-secondary badge-enhanced">${comp.count}</span></td>
+                                    <td><span class="badge bg-info badge-enhanced">${comp.avg_rul}h</span></td>
+                                    <td><span class="badge bg-danger badge-enhanced">${comp.min_rul}h</span></td>
+                                </tr>`;
+                        });
+                        html += `</tbody></table></div></div>`;
+                    }
+                    
+                    document.getElementById('overallDashboard').innerHTML = html;
+                }
+                
+                // Load Trends
+                if(trendData.success && trendData.data && trendData.data.dates) {
+                    const canvas = document.getElementById('trendChart') || document.createElement('canvas');
+                    canvas.id = 'trendChart';
+                    canvas.height = 80;
+                    if(!canvas.parentElement) {
+                        const container = document.querySelector('#trendChart').parentElement;
+                        container.innerHTML = '';
+                        container.appendChild(canvas);
+                    }
+                    
+                    if(trendChart) trendChart.destroy();
+                    
+                    trendChart = new Chart(canvas, {
+                        type: 'line',
+                        data: {
+                            labels: trendData.data.dates,
+                            datasets: [{
+                                label: 'Average RUL (hours)',
+                                data: trendData.data.avg_ruls,
+                                borderColor: '#667eea',
+                                backgroundColor: 'rgba(102, 126, 234, 0.15)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.4,
+                                pointBackgroundColor: '#667eea',
+                                pointBorderColor: '#fff',
+                                pointBorderWidth: 3,
+                                pointRadius: 6,
+                                pointHoverRadius: 9,
+                                pointHoverBackgroundColor: '#764ba2',
+                                pointHoverBorderWidth: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'RUL Trend Over Time',
+                                    font: { size: 16, weight: 'bold', family: "'Segoe UI', sans-serif" },
+                                    padding: { top: 10, bottom: 25 },
+                                    color: '#1e293b'
+                                },
+                                legend: {
+                                    display: true,
+                                    position: 'top',
+                                    labels: {
+                                        font: { size: 13, weight: '600', family: "'Segoe UI', sans-serif" },
+                                        padding: 18,
+                                        usePointStyle: true,
+                                        pointStyle: 'line'
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                                    padding: 14,
+                                    titleFont: { size: 14, weight: 'bold', family: "'Segoe UI', sans-serif" },
+                                    bodyFont: { size: 13, family: "'Segoe UI', sans-serif" },
+                                    cornerRadius: 12,
+                                    displayColors: true,
+                                    borderColor: '#667eea',
+                                    borderWidth: 2,
+                                    callbacks: {
+                                        title: (items) => `Date: ${items[0].label}`,
+                                        label: (context) => {
+                                            const value = context.parsed.y;
+                                            return `RUL: ${value.toFixed(1)} hours`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: false,
+                                    grid: {
+                                        color: 'rgba(0,0,0,0.06)',
+                                        drawBorder: false
+                                    },
+                                    ticks: {
+                                        font: { size: 12, family: "'Segoe UI', sans-serif" },
+                                        color: '#64748b',
+                                        padding: 10,
+                                        callback: (value) => value + 'h'
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'RUL (hours)',
+                                        font: { size: 13, weight: '600', family: "'Segoe UI', sans-serif" },
+                                        color: '#475569'
+                                    }
+                                },
+                                x: {
+                                    grid: {
+                                        display: false
+                                    },
+                                    ticks: {
+                                        font: { size: 11, family: "'Segoe UI', sans-serif" },
+                                        color: '#64748b',
+                                        maxRotation: 45,
+                                        minRotation: 0
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Date',
+                                        font: { size: 13, weight: '600', family: "'Segoe UI', sans-serif" },
+                                        color: '#475569'
+                                    }
+                                }
+                            },
+                            interaction: {
+                                intersect: false,
+                                mode: 'index'
+                            },
+                            animation: {
+                                duration: 2000,
+                                easing: 'easeInOutQuart'
+                            }
+                        }
+                    });
+                }
+                
+                // Load Distribution
+                if(distData.success && distData.data && distData.data.length > 0) {
+                    let html = '<div class="list-group">';
+                    distData.data.forEach(item => {
+                        html += `
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>${item.component}</strong>
+                                    <br><small class="text-muted">Avg RUL: ${Math.round(item.avg_rul)}h</small>
+                                </div>
+                                <span class="badge bg-primary badge-enhanced">${item.count}</span>
+                            </div>`;
+                    });
+                    document.getElementById('distributionChart').innerHTML = html + '</div>';
+                }
+                
+                // Load Health Analysis - Show vehicle-specific if selected, otherwise overall
+                let healthDataToDisplay = null;
+                let isVehicleHealthSpecific = false;
+                
+                if(vehicleId && vehicleHealthData && vehicleHealthData.success) {
+                    // Vehicle-specific health data
+                    healthDataToDisplay = vehicleHealthData.data;
+                    isVehicleHealthSpecific = true;
+                } else if(healthData && healthData.success && healthData.data) {
+                    // Overall fleet health data
+                    healthDataToDisplay = {
+                        vehicle_id: 'Fleet (All Vehicles)',
+                        data: healthData.data
+                    };
+                    isVehicleHealthSpecific = false;
+                }
+                
+                if(healthDataToDisplay && healthDataToDisplay.data && healthDataToDisplay.data.length > 0) {
+                    let canvas = document.getElementById('healthChart');
+                    const container = canvas?.parentElement;
+                    if(canvas && container) {
+                        container.innerHTML = '';
+                        container.appendChild(canvas);
+                    }
+                    if(!canvas) {
+                        canvas = document.createElement('canvas');
+                        canvas.id = 'healthChart';
+                        container?.appendChild(canvas);
+                    }
+                    canvas.height = 80;
+                    
+                    if(healthChart) healthChart.destroy();
+                    
+                    const vehicleLabel = isVehicleHealthSpecific ? ` - Vehicle: ${healthDataToDisplay.vehicle_id}` : ' (Overall Fleet)';
+                    
+                    const statusOrder = ['excellent', 'good', 'fair', 'poor', 'critical'];
+                    const labels = healthDataToDisplay.data.map(d => d.status).sort((a,b) => 
+                        statusOrder.indexOf(a) - statusOrder.indexOf(b));
+                    const counts = healthDataToDisplay.data.map(d => d.count);
+                    
+                    healthChart = new Chart(canvas, {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: counts,
+                                backgroundColor: [
+                                    'rgba(16, 185, 129, 0.8)', // success
+                                    'rgba(6, 182, 212, 0.8)', // cyan
+                                    'rgba(245, 158, 11, 0.8)', // warning
+                                    'rgba(249, 115, 22, 0.8)', // orange
+                                    'rgba(239, 68, 68, 0.8)'  // danger
+                                ],
+                                borderColor: [
+                                    '#10b981',
+                                    '#06b6d4',
+                                    '#f59e0b',
+                                    '#f97316',
+                                    '#ef4444'
+                                ],
+                                borderWidth: 3,
+                                hoverOffset: 8
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: `Health Distribution${vehicleLabel}`,
+                                    font: { size: 16, weight: 'bold', family: "'Segoe UI', sans-serif" },
+                                    padding: { top: 15, bottom: 20 },
+                                    color: '#1e293b'
+                                },
+                                legend: { 
+                                    position: 'bottom',
+                                    labels: {
+                                        padding: 15,
+                                        font: { size: 12, weight: '600' },
+                                        usePointStyle: true,
+                                        pointStyle: 'circle'
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                                    padding: 12,
+                                    cornerRadius: 10,
+                                    displayColors: true,
+                                    titleFont: { size: 14, weight: 'bold' },
+                                    bodyFont: { size: 13 },
+                                    callbacks: {
+                                        label: function(context) {
+                                            const label = context.label || '';
+                                            const value = context.parsed || 0;
+                                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                            const percentage = ((value / total) * 100).toFixed(1);
+                                            return `${label}: ${value} (${percentage}%)`;
+                                        }
+                                    }
+                                }
+                            },
+                            cutout: '60%',
+                            animation: {
+                                animateRotate: true,
+                                animateScale: true,
+                                duration: 1500
+                            }
+                        }
+                    });
+                }
+                
+                // Load Recommendations
+                if(recData.success && recData.data && recData.data.length > 0) {
+                    let html = '';
+                    recData.data.forEach(rec => {
+                        const icon = rec.type === 'success' ? 'fa-check-circle' : 
+                                   rec.type === 'warning' ? 'fa-exclamation-triangle' : 
+                                   'fa-times-circle';
+                        const priorityBadge = rec.priority === 'critical' ? 'danger' : 
+                                            rec.priority === 'high' ? 'warning' : 'info';
+                        
+                        html += `
+                            <div class="alert alert-${rec.type} mb-3 border-0 shadow-sm">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h5 class="alert-heading mb-2">
+                                            <i class="fas ${icon} me-2"></i>${rec.title}
+                                        </h5>
+                                        <p class="mb-0">${rec.message}</p>
+                                    </div>
+                                    <span class="badge bg-${priorityBadge}">${rec.priority}</span>
+                                </div>
+                            </div>`;
+                    });
+                    document.getElementById('recommendationsSection').innerHTML = html;
+                }
+                
+                // Load Cost Estimate - Show vehicle-specific if selected, otherwise overall
+                let costDataToDisplay = null;
+                let isVehicleCostSpecific = false;
+                
+                if(vehicleId && vehicleCostData && vehicleCostData.success && vehicleCostData.data) {
+                    // Vehicle-specific cost data
+                    costDataToDisplay = vehicleCostData.data;
+                    isVehicleCostSpecific = true;
+                } else if(costData && costData.success && costData.data) {
+                    // Overall fleet cost data
+                    costDataToDisplay = costData.data;
+                    isVehicleCostSpecific = false;
+                }
+                
+                if(costDataToDisplay) {
+                    const cost = costDataToDisplay;
+                    const vehicleLabel = isVehicleCostSpecific ? ` for Vehicle: ${cost.vehicle_id || vehicleId}` : ' (Overall Fleet)';
+                    const contextLabel = isVehicleCostSpecific ? 'Vehicle' : 'Fleet';
+                    
+                    let html = `
+                        <div class="alert alert-info mb-4 shadow-sm" style="border-radius: 16px; border: none;">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-info-circle fa-2x me-3"></i>
+                                <div>
+                                    <strong class="fs-5">Maintenance Cost Analysis${vehicleLabel}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <div class="stat-card border-danger" style="border-left: 4px solid #ef4444 !important;">
+                                    <div class="card-body text-center p-4">
+                                        <div class="mb-2">
+                                            <i class="fas fa-exclamation-circle fa-2x text-danger"></i>
+                                        </div>
+                                        <div class="metric-value text-danger" style="font-size: 2rem;">₹${(cost.critical/100000).toFixed(2)}L</div>
+                                        <div class="metric-label">Critical${isVehicleCostSpecific && cost.component_counts ? ` (${cost.component_counts.critical || 0} components)` : ''}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-card border-warning" style="border-left: 4px solid #f59e0b !important;">
+                                    <div class="card-body text-center p-4">
+                                        <div class="mb-2">
+                                            <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
+                                        </div>
+                                        <div class="metric-value text-warning" style="font-size: 2rem;">₹${(cost.high/100000).toFixed(2)}L</div>
+                                        <div class="metric-label">High Priority${isVehicleCostSpecific && cost.component_counts ? ` (${cost.component_counts.high || 0} components)` : ''}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-card border-info" style="border-left: 4px solid #06b6d4 !important;">
+                                    <div class="card-body text-center p-4">
+                                        <div class="mb-2">
+                                            <i class="fas fa-info-circle fa-2x text-info"></i>
+                                        </div>
+                                        <div class="metric-value text-info" style="font-size: 2rem;">₹${(cost.medium/100000).toFixed(2)}L</div>
+                                        <div class="metric-label">Medium Priority${isVehicleCostSpecific && cost.component_counts ? ` (${cost.component_counts.medium || 0} components)` : ''}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-card border-success" style="border-left: 4px solid #10b981 !important;">
+                                    <div class="card-body text-center p-4">
+                                        <div class="mb-2">
+                                            <i class="fas fa-check-circle fa-2x text-success"></i>
+                                        </div>
+                                        <div class="metric-value text-success" style="font-size: 2rem;">₹${(cost.low/100000).toFixed(2)}L</div>
+                                        <div class="metric-label">Low Priority${isVehicleCostSpecific && cost.component_counts ? ` (${cost.component_counts.low || 0} components)` : ''}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 p-4 rounded text-center shadow-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 20px;">
+                            <h4 class="text-white mb-3"><i class="fas fa-calculator me-2"></i>Total Estimated ${contextLabel} Maintenance Cost</h4>
+                            <div class="display-3 fw-bold text-white mb-2">₹${(cost.total/100000).toFixed(2)}L</div>
+                            ${isVehicleCostSpecific && cost.component_counts ? 
+                                `<small class="opacity-90">Based on ${(cost.component_counts.critical || 0) + (cost.component_counts.high || 0) + (cost.component_counts.medium || 0) + (cost.component_counts.low || 0)} total components</small>` : 
+                                '<small class="opacity-90">Fleet-wide maintenance planning</small>'}
+                        </div>`;
+                    document.getElementById('costEstimate').innerHTML = html;
+                }
+                
+                // Load Component RUL Evolution Chart
+                if(componentRulEvolutionData.success && componentRulEvolutionData.data && componentRulEvolutionData.data.length > 0) {
+                    const evolutionData = componentRulEvolutionData.data;
+                    const canvas = document.getElementById('componentRulEvolutionChart') || document.createElement('canvas');
+                    canvas.id = 'componentRulEvolutionChart';
+                    canvas.height = 100;
+                    if(!canvas.parentElement) {
+                        const container = document.querySelector('#componentRulEvolutionChart').parentElement;
+                        container.innerHTML = '';
+                        container.appendChild(canvas);
+                    }
+                    
+                    if(componentRulEvolutionChart) componentRulEvolutionChart.destroy();
+                    
+                    // Prepare datasets for each component
+                    const datasets = [];
+                    const colors = [
+                        { border: '#667eea', background: 'rgba(102, 126, 234, 0.15)' },
+                        { border: '#10b981', background: 'rgba(16, 185, 129, 0.15)' },
+                        { border: '#f59e0b', background: 'rgba(245, 158, 11, 0.15)' },
+                        { border: '#ec4899', background: 'rgba(236, 72, 153, 0.15)' },
+                        { border: '#06b6d4', background: 'rgba(6, 182, 212, 0.15)' }
+                    ];
+                    
+                    evolutionData.forEach((item, index) => {
+                        const color = colors[index % colors.length];
+                        datasets.push({
+                            label: `${item.component} (Trend: ${item.trend})`,
+                            data: item.avg_rul,
+                            borderColor: color.border,
+                            backgroundColor: color.background,
+                            borderWidth: 2.5,
+                            fill: false,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: color.border,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        });
+                    });
+                    
+                    // Use dates from first component (all should have same dates if using same query)
+                    const labels = evolutionData[0]?.dates || [];
+                    
+                    componentRulEvolutionChart = new Chart(canvas, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: datasets
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: 'Component RUL Evolution Over Time - Top 5 Components',
+                                    font: { size: 16, weight: 'bold', family: "'Segoe UI', sans-serif" },
+                                    padding: { top: 10, bottom: 25 },
+                                    color: '#1e293b'
+                                },
+                                legend: {
+                                    display: true,
+                                    position: 'top',
+                                    labels: {
+                                        font: { size: 12, weight: '600', family: "'Segoe UI', sans-serif" },
+                                        padding: 15,
+                                        usePointStyle: true,
+                                        pointStyle: 'circle'
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                                    padding: 12,
+                                    titleFont: { size: 14, weight: 'bold', family: "'Segoe UI', sans-serif" },
+                                    bodyFont: { size: 13, family: "'Segoe UI', sans-serif" },
+                                    cornerRadius: 10,
+                                    displayColors: true,
+                                    borderColor: '#667eea',
+                                    borderWidth: 2,
+                                    callbacks: {
+                                        title: (items) => `Date: ${items[0].label}`,
+                                        label: (context) => {
+                                            return `${context.dataset.label.split(' (')[0]}: ${context.parsed.y.toFixed(1)} hours`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: false,
+                                    grid: {
+                                        color: 'rgba(0,0,0,0.06)',
+                                        drawBorder: false
+                                    },
+                                    ticks: {
+                                        font: { size: 12, family: "'Segoe UI', sans-serif" },
+                                        color: '#64748b',
+                                        padding: 10,
+                                        callback: (value) => value + 'h'
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Average RUL (hours)',
+                                        font: { size: 13, weight: '600', family: "'Segoe UI', sans-serif" },
+                                        color: '#475569'
+                                    }
+                                },
+                                x: {
+                                    grid: {
+                                        display: false
+                                    },
+                                    ticks: {
+                                        font: { size: 11, family: "'Segoe UI', sans-serif" },
+                                        color: '#64748b',
+                                        maxRotation: 45,
+                                        minRotation: 0
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Date',
+                                        font: { size: 13, weight: '600', family: "'Segoe UI', sans-serif" },
+                                        color: '#475569'
+                                    }
+                                }
+                            },
+                            animation: {
+                                duration: 2000,
+                                easing: 'easeInOutQuart'
+                            }
+                        }
+                    });
+                }
+                
+                // Load Performance Metrics
+                if(perfData.success && perfData.data) {
+                    const perf = perfData.data;
+                    const isVehicleSpecific = vehicleId !== '';
+                    const vehicleHeader = isVehicleSpecific ? `
+                        <div class="alert alert-info mb-4 shadow-sm" style="border-radius: 16px; border: none;">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3">
+                                    <i class="fas fa-truck fa-2x"></i>
+                                </div>
+                                <div>
+                                    <h5 class="mb-1 fw-bold">Analytics for Vehicle</h5>
+                                    <p class="mb-0"><strong>${perf.vehicle_id}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    ` : '';
+                    
+                    let html = vehicleHeader + `
+                        <div class="row g-4">
+                            <div class="col-md-3">
+                                <div class="metric-card text-center">
+                                    <div class="metric-icon bg-primary bg-opacity-10 text-primary">
+                                        <i class="fas fa-chart-bar"></i>
+                                    </div>
+                                    <div class="metric-value">${perf.total_predictions}</div>
+                                    <div class="metric-label">Total Predictions</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="metric-card text-center">
+                                    <div class="metric-icon bg-success bg-opacity-10 text-success">
+                                        <i class="fas ${isVehicleSpecific ? 'fa-microchip' : 'fa-truck'}"></i>
+                                    </div>
+                                    <div class="metric-value">${isVehicleSpecific ? perf.total_components : perf.total_vehicles}</div>
+                                    <div class="metric-label">${isVehicleSpecific ? 'Components' : 'Total Vehicles'}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="metric-card text-center">
+                                    <div class="metric-icon bg-info bg-opacity-10 text-info">
+                                        <i class="fas fa-clock"></i>
+                                    </div>
+                                    <div class="metric-value">${perf.avg_rul_hours}h</div>
+                                    <div class="metric-label">Avg RUL</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="metric-card text-center">
+                                    <div class="metric-icon bg-warning bg-opacity-10 text-warning">
+                                        <i class="fas fa-heartbeat"></i>
+                                    </div>
+                                    <div class="metric-value">${perf.health_score}%</div>
+                                    <div class="metric-label">Health Score</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row g-4 mt-3">
+                            <div class="col-md-4">
+                                <div class="stat-card health-status-card bg-success bg-opacity-10">
+                                    <div class="text-center">
+                                        <div class="stat-card-icon bg-success text-white mx-auto mb-3">
+                                            <i class="fas fa-check-circle"></i>
+                                        </div>
+                                        <h6 class="text-success fw-bold mb-2">Healthy Components</h6>
+                                        <div class="display-5 fw-bold text-success">${perf.health_distribution.excellent + perf.health_distribution.good}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-card health-status-card bg-warning bg-opacity-10">
+                                    <div class="text-center">
+                                        <div class="stat-card-icon bg-warning text-white mx-auto mb-3">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                        </div>
+                                        <h6 class="text-warning fw-bold mb-2">At Risk</h6>
+                                        <div class="display-5 fw-bold text-warning">${perf.health_distribution.fair + perf.health_distribution.poor}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-card health-status-card bg-danger bg-opacity-10">
+                                    <div class="text-center">
+                                        <div class="stat-card-icon bg-danger text-white mx-auto mb-3">
+                                            <i class="fas fa-exclamation-circle"></i>
+                                        </div>
+                                        <h6 class="text-danger fw-bold mb-2">Critical</h6>
+                                        <div class="display-5 fw-bold text-danger">${perf.health_distribution.critical}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    document.getElementById('performanceMetrics').innerHTML = html;
+                }
+                
+                // Load Vehicle Category Analysis
+                if(vehicleData.success && vehicleData.data) {
+                    const vehicles = vehicleData.data;
+                    let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Category</th><th>Count</th><th>Avg RUL</th><th>Min RUL</th><th>Max RUL</th></tr></thead><tbody>';
+                    vehicles.forEach(v => {
+                        const categoryName = v.category.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        html += `<tr>
+                            <td><strong>${categoryName}</strong></td>
+                            <td><span class="badge bg-primary">${v.count}</span></td>
+                            <td><span class="badge bg-info">${v.avg_rul}h</span></td>
+                            <td><span class="badge bg-warning">${v.min_rul}h</span></td>
+                            <td><span class="badge bg-success">${v.max_rul}h</span></td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table></div>';
+                    document.getElementById('vehicleCategoryAnalysis').innerHTML = html;
+                }
+                
+                // Load Failure Prediction Analysis
+                if(failureData.success && failureData.data) {
+                    const failures = failureData.data;
+                    let html = '';
+                    if(failures.length === 0) {
+                        html = `<div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <strong>Good News!</strong> No components currently show high risk of failure. All components are operating within acceptable parameters.
+                        </div>`;
+                    } else {
+                        html = '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Component</th><th>Risk Level</th><th>Failure Rate</th><th>Avg RUL</th><th>Min RUL</th></tr></thead><tbody>';
+                        failures.forEach(f => {
+                            const riskColor = f.risk_level === 'HIGH' ? 'danger' : f.risk_level === 'MEDIUM' ? 'warning' : 'success';
+                            html += `<tr>
+                                <td><strong>${f.component}</strong></td>
+                                <td><span class="badge bg-${riskColor}">${f.risk_level}</span></td>
+                                <td><span class="badge bg-danger">${f.failure_rate}%</span></td>
+                                <td><span class="badge bg-info">${f.avg_rul}h</span></td>
+                                <td><span class="badge bg-warning">${f.min_rul}h</span></td>
+                            </tr>`;
+                        });
+                        html += '</tbody></table></div>';
+                    }
+                    document.getElementById('failurePredictionAnalysis').innerHTML = html;
+                }
+                
+                // Load Maintenance Schedule
+                if(scheduleData.success && scheduleData.data) {
+                    const schedule = scheduleData.data;
+                    let html = '<div class="row g-3">';
+                    
+                    // Urgent maintenance
+                    html += '<div class="col-12"><h5 class="text-danger"><i class="fas fa-exclamation-triangle me-2"></i>Urgent Maintenance</h5>';
+                    if(schedule.urgent && schedule.urgent.length > 0) {
+                        schedule.urgent.forEach(item => {
+                            html += `<div class="alert alert-danger">
+                                <strong>${item.component}</strong> (${item.vehicle_id}) - ${item.rul_hours}h (${item.rul_km}km) - ${item.priority}
+                            </div>`;
+                        });
+                    } else {
+                        html += '<div class="alert alert-success">No urgent maintenance required</div>';
+                    }
+                    html += '</div>';
+                    
+                    // Scheduled maintenance
+                    html += '<div class="col-12"><h5 class="text-warning"><i class="fas fa-calendar-alt me-2"></i>Scheduled Maintenance</h5>';
+                    if(schedule.scheduled && schedule.scheduled.length > 0) {
+                        schedule.scheduled.forEach(item => {
+                            html += `<div class="alert alert-warning">
+                                <strong>${item.component}</strong> (${item.vehicle_id}) - ${item.rul_hours}h (${item.rul_km}km) - ${item.priority}
+                            </div>`;
+                        });
+                    } else {
+                        html += '<div class="alert alert-info">No scheduled maintenance</div>';
+                    }
+                    html += '</div></div>';
+                    
+                    document.getElementById('maintenanceSchedule').innerHTML = html;
+                }
+                
+                // Load Sensor Correlation Analysis
+                if(sensorData.success && sensorData.data) {
+                    const sensors = sensorData.data;
+                    let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Component</th><th>Sensor Type</th><th>Avg Value</th><th>Avg RUL</th><th>Correlation</th></tr></thead><tbody>';
+                    sensors.forEach(s => {
+                        const corrColor = s.correlation === 'NEGATIVE' ? 'danger' : s.correlation === 'POSITIVE' ? 'success' : 'info';
+                        html += `<tr>
+                            <td><strong>${s.component}</strong></td>
+                            <td>${s.sensor_type}</td>
+                            <td><span class="badge bg-secondary">${s.avg_sensor_value}</span></td>
+                            <td><span class="badge bg-info">${s.avg_rul}h</span></td>
+                            <td><span class="badge bg-${corrColor}">${s.correlation}</span></td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table></div>';
+                    document.getElementById('sensorCorrelationAnalysis').innerHTML = html;
+                }
+                
+                // Load Sensor RUL Distribution
+                if(sensorRulDistributionData.success && sensorRulDistributionData.data) {
+                    const sensors = sensorRulDistributionData.data;
+                    let html = '';
+                    if(sensors.length === 0) {
+                        html = `<div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            No sensor data available for analysis.
+                        </div>`;
+                    } else {
+                        html = `<div class="alert alert-primary mb-3" style="border-radius: 12px;">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Insight:</strong> This chart shows how different sensor types correlate with component health. Lower average RUL indicates sensors that are most critical for monitoring.
+                        </div>
+                        <div class="row g-4">`;
+                        
+                        sensors.forEach(sensor => {
+                            const healthColor = sensor.health_indicator === 'CRITICAL' ? 'danger' : 
+                                              sensor.health_indicator === 'WARNING' ? 'warning' : 'success';
+                            const icon = sensor.health_indicator === 'CRITICAL' ? 'fa-exclamation-circle' : 
+                                       sensor.health_indicator === 'WARNING' ? 'fa-exclamation-triangle' : 'fa-check-circle';
+                            
+                            html += `
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="card h-100 border-${healthColor}">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                                <h6 class="mb-0"><i class="fas fa-temperature-high me-2"></i>${sensor.sensor_type}</h6>
+                                                <span class="badge bg-${healthColor}">${sensor.health_indicator}</span>
+                                            </div>
+                                            <div class="text-center mb-3">
+                                                <div class="display-6 fw-bold text-${healthColor}">${sensor.avg_rul}h</div>
+                                                <small class="text-muted">Average RUL</small>
+                                            </div>
+                                            <hr>
+                                            <div class="mb-2">
+                                                <small class="text-muted d-block mb-1"><strong>Range:</strong> ${sensor.min_rul}h - ${sensor.max_rul}h</small>
+                                                <small class="text-muted d-block mb-1"><strong>Readings:</strong> ${sensor.total_count}</small>
+                                                <small class="text-muted d-block mb-1"><strong>Avg Sensor Value:</strong> ${sensor.avg_sensor_value}</small>
+                                            </div>
+                                            <div class="mt-3">
+                                                <small class="fw-bold d-block mb-2">Health Distribution:</small>
+                                                <div class="mb-2">
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <small><i class="fas fa-check-circle text-success me-1"></i>Healthy</small>
+                                                        <strong>${sensor.health_percentages.healthy}%</strong>
+                                                    </div>
+                                                    <div class="progress" style="height: 6px;">
+                                                        <div class="progress-bar bg-success" style="width: ${sensor.health_percentages.healthy}%"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <small><i class="fas fa-exclamation-triangle text-warning me-1"></i>Warning</small>
+                                                        <strong>${sensor.health_percentages.warning}%</strong>
+                                                    </div>
+                                                    <div class="progress" style="height: 6px;">
+                                                        <div class="progress-bar bg-warning" style="width: ${sensor.health_percentages.warning}%"></div>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <small><i class="fas fa-exclamation-circle text-danger me-1"></i>Critical</small>
+                                                        <strong>${sensor.health_percentages.critical}%</strong>
+                                                    </div>
+                                                    <div class="progress" style="height: 6px;">
+                                                        <div class="progress-bar bg-danger" style="width: ${sensor.health_percentages.critical}%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>`;
+                        });
+                        html += '</div>';
+                    }
+                    document.getElementById('sensorRulDistribution').innerHTML = html;
+                }
+                
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+                showToast('Failed to load analytics', 'error');
+            }
+        }
+        
+        // Display vehicle analytics summary
+        function displayVehicleAnalyticsSummary(vehicles) {
+            if(!vehicles || vehicles.length === 0) {
+                document.getElementById('vehicleAnalyticsSummary').innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        No vehicle data available. Make predictions with vehicle_id to see analytics!
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '<div class="row g-3">';
+            
+            vehicles.forEach(vehicle => {
+                const categoryName = vehicle.vehicle_category.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                html += `
+                    <div class="col-lg-4 col-md-6">
+                        <div class="card h-100 border-${vehicle.health_color}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-truck me-2 text-${vehicle.health_color}"></i>
+                                        ${vehicle.vehicle_id}
+                                    </h5>
+                                    <span class="badge bg-${vehicle.health_color}">${vehicle.health_status}</span>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="text-center">
+                                        <h3 class="fw-bold text-${vehicle.health_color} mb-0">${vehicle.avg_rul_hours}h</h3>
+                                        <div class="fs-6 text-muted">${vehicle.avg_rul_km.toLocaleString()} km</div>
+                                        <small class="text-muted">Average RUL</small>
+                                    </div>
+                                </div>
+                                
+                                <hr>
+                                
+                                <div class="row text-center small">
+                                    <div class="col-4">
+                                        <div class="text-muted">Components</div>
+                                        <strong>${vehicle.component_count}</strong>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-muted">Predictions</div>
+                                        <strong>${vehicle.total_predictions}</strong>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-muted">Category</div>
+                                        <strong class="text-capitalize">${categoryName}</strong>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-3 text-center">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock me-1"></i>
+                                        Updated: ${new Date(vehicle.last_updated).toLocaleString()}
+                                    </small>
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="selectAndLoadVehicleAnalytics('${vehicle.vehicle_id}')">
+                                        <i class="fas fa-chart-bar me-2"></i>View Detailed Analytics
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            document.getElementById('vehicleAnalyticsSummary').innerHTML = html;
+        }
+        
+        // Select and load vehicle-specific analytics
+        function selectAndLoadVehicleAnalytics(vehicleId) {
+            // Set the vehicle selector dropdown
+            document.getElementById('analyticsVehicle').value = vehicleId;
+            
+            // Load vehicle-specific analytics without resetting the dropdown
+            loadVehicleSpecificAnalytics(vehicleId);
+            
+            // Scroll to show the analytics sections
+            setTimeout(() => {
+                document.getElementById('performanceMetrics').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 500);
+        }
+        
+        // Load analytics for a specific vehicle without resetting dropdown
+        async function loadVehicleSpecificAnalytics(vehicleId) {
+            try {
+                // Load vehicle-specific analytics
+                const [perfRes, sensorRes, componentsRes] = await Promise.all([
+                    fetch(`/api/analytics/performance-metrics?vehicle_id=${vehicleId}`),
+                    fetch(`/api/analytics/sensor-correlation?vehicle_id=${vehicleId}`),
+                    fetch(`/api/analytics/vehicle/${vehicleId}/components`)
+                ]);
+                
+                const perfData = await perfRes.json();
+                const sensorData = await sensorRes.json();
+                const componentsData = await componentsRes.json();
+                
+                // Update the analytics display with vehicle-specific data
+                if(perfData.success && perfData.data) {
+                    const perf = perfData.data;
+                    let html = `
+                        <div class="alert alert-info mb-3">
+                            <i class="fas fa-truck me-2"></i>
+                            <strong>Analytics for Vehicle: ${vehicleId}</strong>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <div class="card border-primary border-2">
+                                    <div class="card-body text-center">
+                                        <div class="display-6 fw-bold text-primary">${perf.total_predictions}</div>
+                                        <small class="text-muted">Total Predictions</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card border-success border-2">
+                                    <div class="card-body text-center">
+                                        <div class="display-6 fw-bold text-success">${perf.total_components}</div>
+                                        <small class="text-muted">Components</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card border-info border-2">
+                                    <div class="card-body text-center">
+                                        <div class="display-6 fw-bold text-info">${perf.avg_rul_hours}h</div>
+                                        <small class="text-muted">Avg RUL</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card border-warning border-2">
+                                    <div class="card-body text-center">
+                                        <div class="display-6 fw-bold text-warning">${perf.health_score}%</div>
+                                        <small class="text-muted">Health Score</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    document.getElementById('performanceMetrics').innerHTML = html;
+                }
+                
+                // Update sensor correlation with vehicle-specific data
+                if(sensorData.success && sensorData.data) {
+                    const sensors = sensorData.data;
+                    let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Component</th><th>Sensor Type</th><th>Avg Value</th><th>Avg RUL</th><th>Correlation</th></tr></thead><tbody>';
+                    sensors.forEach(s => {
+                        const corrColor = s.correlation === 'NEGATIVE' ? 'danger' : s.correlation === 'POSITIVE' ? 'success' : 'info';
+                        html += `<tr>
+                            <td><strong>${s.component}</strong></td>
+                            <td>${s.sensor_type}</td>
+                            <td><span class="badge bg-secondary">${s.avg_sensor_value}</span></td>
+                            <td><span class="badge bg-info">${s.avg_rul}h</span></td>
+                            <td><span class="badge bg-${corrColor}">${s.correlation}</span></td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table></div>';
+                    document.getElementById('sensorCorrelationAnalysis').innerHTML = html;
+                }
+                
+                // Show vehicle components analysis
+                if(componentsData.success && componentsData.data) {
+                    const components = componentsData.data;
+                    let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Component</th><th>Sensor Type</th><th>Avg RUL</th><th>Min RUL</th><th>Risk Level</th><th>Predictions</th></tr></thead><tbody>';
+                    components.forEach(comp => {
+                        html += `<tr>
+                            <td><strong>${comp.component}</strong></td>
+                            <td>${comp.sensor_type}</td>
+                            <td><span class="badge bg-info">${comp.avg_rul_hours}h</span></td>
+                            <td><span class="badge bg-warning">${comp.min_rul_hours}h</span></td>
+                            <td><span class="badge bg-${comp.risk_color}">${comp.risk_level}</span></td>
+                            <td><span class="badge bg-secondary">${comp.prediction_count}</span></td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table></div>';
+                    document.getElementById('failurePredictionAnalysis').innerHTML = html;
+                }
+                
+                showToast(`Analytics loaded for vehicle ${vehicleId}`, 'success');
+                
+            } catch (error) {
+                console.error('Error loading vehicle analytics:', error);
+                showToast('Failed to load vehicle analytics', 'error');
+            }
+        }
+
+        // Scheduler
+        let allVehicles = []; // Store vehicles for dropdown population
+        
+        // Load vehicles for scheduler dropdown
+        async function loadVehiclesForScheduler() {
+            try {
+                const res = await fetch('/api/vehicles');
+                const data = await res.json();
+                
+                if(data.success && data.vehicles && data.vehicles.length > 0) {
+                    allVehicles = data.vehicles;
+                    const vehicleSelect = document.getElementById('schedulerVehicle');
+                    
+                    // Clear existing options except "All Vehicles"
+                    vehicleSelect.innerHTML = '<option value="">All Vehicles</option>';
+                    
+                    // Add vehicle options
+                    data.vehicles.forEach(vehicle => {
+                        const option = document.createElement('option');
+                        option.value = vehicle.vehicle_id;
+                        option.textContent = vehicle.vehicle_id;
+                        vehicleSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading vehicles for scheduler:', error);
+            }
+        }
+        
+        async function loadScheduler() {
+            const days = document.getElementById('schedulerDays').value;
+            const vehicleId = document.getElementById('schedulerVehicle').value;
+            
+            try {
+                document.getElementById('maintenanceList').innerHTML = `
+                    <div class="text-center py-5">
+                        <div class="loading mx-auto"></div>
+                        <p class="text-muted mt-3">Loading schedule...</p>
+                    </div>
+                `;
+                
+                // Build URL with optional vehicle_id parameter
+                let url = `/api/scheduler/upcoming?days=${days}`;
+                if(vehicleId) {
+                    url += `&vehicle_id=${encodeURIComponent(vehicleId)}`;
+                }
+                
+                const res = await fetch(url);
+                const data = await res.json();
+                
+                if(data.success && data.data && data.data.length > 0) {
+                    let html = '<div class="row g-3">';
+                    data.data.forEach(item => {
+                        const urgency = item.priority === 'high' ? 'danger' : item.priority === 'low' ? 'success' : 'warning';
+                        const priorityIcon = item.priority === 'high' ? '🔴' : item.priority === 'medium' ? '🟡' : '🟢';
+                        
+                        html += `
+                            <div class="col-md-6">
+                                <div class="card border-${urgency} border-3 h-100 shadow-sm">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div>
+                                                <h5 class="mb-1">
+                                                    <i class="fas fa-cog text-${urgency} me-2"></i>
+                                                    ${item.component}
+                                                </h5>
+                                                <span class="badge bg-${urgency} badge-enhanced">${priorityIcon} ${item.priority}</span>
+                                                ${item.vehicle_id ? `<span class="badge bg-secondary badge-enhanced mt-1"><i class="fas fa-truck me-1"></i>${item.vehicle_id}</span>` : ''}
+                                            </div>
+                                            <span class="badge bg-info badge-enhanced">${Math.round(item.predicted_rul)}h</span>
+                                        </div>
+                                        <div class="mb-3">
+                                            <p class="text-muted mb-1">
+                                                <i class="fas fa-calendar me-2"></i>
+                                                <strong>Date:</strong> ${item.scheduled_date}
+                                            </p>
+                                            <p class="text-muted mb-0 small">
+                                                <i class="fas fa-info-circle me-2"></i>
+                                                Predicted RUL: ${Math.round(item.predicted_rul)} hours (${Math.round(item.predicted_rul * 40)} km)
+                                            </p>
+                                            ${item.notes ? `
+                                                <p class="text-muted mb-0 small mt-2">
+                                                    <i class="fas fa-sticky-note me-2"></i>
+                                                    <em>${item.notes}</em>
+                                                </p>
+                                            ` : ''}
+                                        </div>
+                                        <div class="d-flex gap-2 mt-3">
+                                            <button class="btn btn-sm btn-success flex-fill" onclick="completeTask(${item.id})">
+                                                <i class="fas fa-check me-2"></i>Complete
+                                            </button>
+                                            <button class="btn btn-sm btn-danger" onclick="deleteTask(${item.id})">
+                                                <i class="fas fa-trash me-2"></i>Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                    document.getElementById('maintenanceList').innerHTML = html + '</div>';
+                } else {
+                    document.getElementById('maintenanceList').innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            No upcoming maintenance scheduled for the next ${days} days. All systems are operating normally!
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading scheduler:', error);
+                document.getElementById('maintenanceList').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Failed to load schedule. Please try again.
+                    </div>
+                `;
+            }
+        }
+        
+        // Scheduler Functions
+        function showAddTaskModal() {
+            const modal = new bootstrap.Modal(document.getElementById('addTaskModal'));
+            modal.show();
+            // Set default date to today
+            document.getElementById('taskDate').value = new Date().toISOString().split('T')[0];
+        }
+        
+        async function addMaintenanceTask(e) {
+            e.preventDefault();
+            
+            const vehicleId = document.getElementById('taskVehicleId').value.trim();
+            
+            const data = {
+                component: document.getElementById('taskComponent').value,
+                predicted_rul: parseFloat(document.getElementById('taskRul').value),
+                scheduled_date: document.getElementById('taskDate').value,
+                priority: document.getElementById('taskPriority').value,
+                notes: document.getElementById('taskNotes').value
+            };
+            
+            // Add vehicle_id if provided
+            if(vehicleId) {
+                data.vehicle_id = vehicleId;
+            }
+            
+            try {
+                const res = await fetch('/api/scheduler/add', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                
+                if(result.success) {
+                    showToast('Task added successfully!', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('addTaskModal')).hide();
+                    document.getElementById('addTaskForm').reset();
+                    loadScheduler();
+                } else {
+                    showToast('Failed to add task', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Failed to add task', 'error');
+            }
+        }
+        
+        async function completeTask(taskId) {
+            if(!confirm('Mark this task as completed?')) return;
+            
+            try {
+                const res = await fetch('/api/scheduler/complete', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ task_id: taskId })
+                });
+                const result = await res.json();
+                
+                if(result.success) {
+                    showToast('Task marked as completed!', 'success');
+                    loadScheduler();
+                } else {
+                    showToast('Failed to complete task', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Failed to complete task', 'error');
+            }
+        }
+        
+        async function deleteTask(taskId) {
+            if(!confirm('Are you sure you want to delete this task?')) return;
+            
+            try {
+                const res = await fetch('/api/scheduler/delete', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ task_id: taskId })
+                });
+                const result = await res.json();
+                
+                if(result.success) {
+                    showToast('Task deleted successfully!', 'success');
+                    loadScheduler();
+                } else {
+                    showToast('Failed to delete task', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Failed to delete task', 'error');
+            }
+        }
+        
+        // Toast Notification System
+        function showToast(message, type = 'info') {
+            const container = document.querySelector('.toast-container');
+            const toastId = 'toast-' + Date.now();
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-times-circle',
+                warning: 'fa-exclamation-triangle',
+                info: 'fa-info-circle'
+            };
+            
+            const bgColors = {
+                success: 'bg-success',
+                error: 'bg-danger',
+                warning: 'bg-warning',
+                info: 'bg-info'
+            };
+            
+            const toast = document.createElement('div');
+            toast.className = `toast ${bgColors[type] || 'bg-info'}`;
+            toast.setAttribute('role', 'alert');
+            toast.id = toastId;
+            toast.innerHTML = `
+                <div class="d-flex align-items-center text-white p-3">
+                    <i class="fas ${icons[type] || icons.info} fa-2x me-3"></i>
+                    <div class="flex-grow-1">
+                        <strong class="d-block">${message}</strong>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white ms-3" onclick="removeToast('${toastId}')"></button>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(400px)';
+                setTimeout(() => {
+                    if(toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 300);
+            }, 5000);
+        }
+        
+        function removeToast(id) {
+            const toast = document.getElementById(id);
+            if(toast) {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(400px)';
+                setTimeout(() => toast.parentNode.removeChild(toast), 300);
+            }
+        }
+        
+    </script>
+    
+    <!-- Footer -->
+    <footer class="main-footer mt-5">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
+                    <p class="mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        <strong>Predictive Maintenance System</strong> - Version 2.0
+                    </p>
+                </div>
+                <div class="col-md-6 text-center text-md-end">
+                    <p class="mb-0">
+                        <i class="fas fa-code me-2"></i>
+                        Powered by Machine Learning & AI
+                    </p>
+                </div>
+            </div>
+            <div class="row mt-3 pt-3" style="border-top: 1px solid rgba(255,255,255,0.1);">
+                <div class="col-12 text-center">
+                    <p class="mb-0" style="opacity: 0.6; font-size: 0.85rem;">
+                        <i class="fas fa-industry me-2"></i>
+                        Industrial Grade Predictive Analytics | 
+                        <i class="fas fa-bolt me-2"></i>
+                        Real-time Monitoring | 
+                        <i class="fas fa-chart-line me-2"></i>
+                        Advanced Analytics
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
+
