@@ -9,9 +9,16 @@ class Config:
     
     # Base directory
     BASE_DIR = Path(__file__).parent
+
+    # Detect Vercel serverless environment (read-only filesystem except /tmp)
+    IS_VERCEL = os.getenv('VERCEL', '') != '' or os.getenv('VERCEL_ENV', '') != ''
+    DATA_DIR = Path('/tmp') if IS_VERCEL else BASE_DIR
     
     # Model configuration
-    MODEL_PATH = BASE_DIR / 'trained_model.pkl'
+    # On Vercel, store/download the model in /tmp to avoid read-only fs and bundle size limits
+    MODEL_PATH = (DATA_DIR / 'trained_model.pkl') if IS_VERCEL else (BASE_DIR / 'trained_model.pkl')
+    # Optional: remote model URL for cold-start download (set via env MODEL_URL)
+    MODEL_URL = os.getenv('MODEL_URL')
     # Use enhanced dataset if available, fallback to original
     DATASET_PATH = BASE_DIR / 'automotive_mock_dataset_enhanced.csv' if (BASE_DIR / 'automotive_mock_dataset_enhanced.csv').exists() else BASE_DIR / 'automotive_mock_dataset.csv'
     
@@ -25,7 +32,10 @@ class Config:
     
     # Logging
     LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO')
-    LOG_FILE = BASE_DIR / 'logs' / 'app.log'
+    LOG_FILE = (DATA_DIR / 'logs' / 'app.log')
+
+    # Database path (SQLite). Must be writable; use /tmp on Vercel
+    DB_PATH = (DATA_DIR / 'predictions.db')
     
     # API Configuration
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max upload size

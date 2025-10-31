@@ -1,0 +1,9 @@
+# Exclude large and writable artifacts from the serverless bundle
+trained_model.pkl
+*.pkl
+predictions.db
+*.db
+logs/
+__pycache__/
+*.log
+*.tmp

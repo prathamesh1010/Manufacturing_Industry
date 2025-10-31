@@ -9,6 +9,7 @@ import pandas as pd
 import numpy as np
 import os
 import logging
+import requests
 from datetime import datetime
 from typing import Dict, Any, Optional, Tuple, List
 import traceback
@@ -29,6 +30,9 @@ from sklearn.exceptions import DataConversionWarning
 warnings.filterwarnings('ignore', category=DataConversionWarning)
 warnings.filterwarnings('ignore', category=UserWarning)
 
+# Ensure logs directory exists before setting up logging handlers
+Config.ensure_logs_directory()
+
 # Configure logging
 logging.basicConfig(
     level=Config.LOG_LEVEL,
@@ -39,9 +43,6 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger(__name__)
-
-# Ensure logs directory exists
-Config.ensure_logs_directory()
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -96,7 +97,7 @@ class PredictiveMaintenanceAPI:
         self.feature_importance = None
         self.model_metrics = {}
         self.is_loaded = False
-        self.db_path = Config.BASE_DIR / 'predictions.db'
+        self.db_path = Config.DB_PATH
         self.init_database()
         self.load_model()
     
@@ -162,6 +163,18 @@ class PredictiveMaintenanceAPI:
             bool: True if model loaded successfully, False otherwise
         """
         try:
+            # If model missing and a remote MODEL_URL is provided, try to download to writable path
+            if (not Config.MODEL_PATH.exists()) and getattr(Config, 'MODEL_URL', None):
+                try:
+                    os.makedirs(os.path.dirname(str(Config.MODEL_PATH)), exist_ok=True)
+                    resp = requests.get(Config.MODEL_URL, timeout=60)
+                    resp.raise_for_status()
+                    with open(Config.MODEL_PATH, 'wb') as f:
+                        f.write(resp.content)
+                    logger.info(f"Downloaded model from MODEL_URL to {Config.MODEL_PATH}")
+                except Exception as de:
+                    logger.warning(f"Could not download model from MODEL_URL: {de}")
+
             if Config.MODEL_PATH.exists():
                 logger.info(f"Loading model from {Config.MODEL_PATH}")
                 model_data = joblib.load(Config.MODEL_PATH)
@@ -186,7 +199,7 @@ class PredictiveMaintenanceAPI:
                 return True
             else:
                 logger.warning(f"Model file not found at {Config.MODEL_PATH}")
-                logger.warning("Please train the model first by visiting /train_model or running model_training.py")
+                logger.warning("Please set MODEL_URL env var to a downloadable model, or train locally and upload.")
                 return False
         except Exception as e:
             logger.error(f"Error loading model: {e}")
