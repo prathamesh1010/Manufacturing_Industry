@@ -7,3 +7,14 @@ logs/
 __pycache__/
 *.log
 *.tmp
+
+# Exclude large CSV files (not needed for runtime)
+automotive_mock_dataset*.csv
+
+# Exclude documentation
+*.md
+!README.md
+
+# Exclude test files
+test_*.html
+model_training.py

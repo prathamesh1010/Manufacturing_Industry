@@ -712,6 +712,14 @@ def batch_predict_all_components():
         JSON with predictions for all components
     """
     try:
+        # Check if dataset file exists (may not be available on Vercel)
+        if not Config.DATASET_PATH.exists():
+            return jsonify({
+                'success': False,
+                'error': 'Dataset file not available on this deployment. Use individual component prediction instead.',
+                'message': 'The CSV dataset is excluded from Vercel deployment to reduce size. Please use POST /predict for individual predictions.'
+            }), 503
+        
         # Read the dataset
         df = pd.read_csv(Config.DATASET_PATH)
         
