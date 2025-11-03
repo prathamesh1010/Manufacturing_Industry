@@ -413,7 +413,6 @@ class Analytics:
                 COUNT(*) as count
                 FROM predictions {where_clause}
                 GROUP BY component, sensor_type
-                HAVING count >= 5
                 ORDER BY avg_rul ASC
                 LIMIT 20''', params)
             rows = cursor.fetchall()
