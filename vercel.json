@@ -1,31 +1,6 @@
 {
   "version": 2,
-  "functions": {
-    "api/index.py": {
-      "includeFiles": [
-        "templates/**",
-        "static/**",
-        "modules/**",
-        "config.py"
-      ],
-      "excludeFiles": [
-        "**/*.ipynb",
-        "**/*.db",
-        "**/*.sqlite*",
-        "data/**",
-        "datasets/**",
-        "notebooks/**",
-        "**/*.jpg",
-        "**/*.jpeg",
-        "**/*.png",
-        "**/*.gif",
-        "**/*.webp",
-        "**/*.joblib",
-        "**/*.pkl",
-        "models/**"
-      ]
-    }
-  },
+  "functions": {},
   "builds": [
     {
       "src": "api/index.py",
