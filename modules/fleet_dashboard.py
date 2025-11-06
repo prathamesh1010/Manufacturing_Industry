@@ -2,7 +2,6 @@
 from flask import Blueprint, request, jsonify
 from datetime import datetime, timedelta
 import sqlite3
-import numpy as np
 import logging
 
 logger = logging.getLogger(__name__)
@@ -23,14 +22,16 @@ class FleetDashboard:
             records = cursor.fetchall()
             conn.close()
             
-            if not records:
+            unhealthy_records = [r for r in records if r[1] < 200]  # r[1] is predicted_rul
+            
+            if not unhealthy_records:
                 return {'total_predictions': 0, 'avg_rul': 0, 'avg_rul_km': 0, 'critical_count': 0, 
-                       'warning_count': 0, 'normal_count': 0, 'health_score': 0}
+                       'warning_count': 0, 'normal_count': 0, 'health_score': 100}
             
             ruls = []
             ruls_km = []
             critical = warning = normal = 0
-            for _, rul, rul_km, rec, _, _, vehicle_category in records:
+            for _, rul, rul_km, rec, _, _, vehicle_category in unhealthy_records:
                 ruls.append(rul)
                 if rul_km:
                     ruls_km.append(rul_km)
@@ -39,15 +40,16 @@ class FleetDashboard:
                     critical += 1
                 elif rul < 200:  # Warning: less than 200 hours
                     warning += 1
-                else:  # Normal: 200+ hours
+                else:  # Normal: 200+ hours (should be 0 with the filter)
                     normal += 1
             
-            avg_rul_km = round(np.mean(ruls_km), 1) if ruls_km else round(np.mean(ruls) * 40, 1)
+            avg_rul_km = round((sum(ruls_km) / len(ruls_km)), 1) if ruls_km else round(((sum(ruls) / len(ruls)) * 40), 1)
             
-            return {'total_predictions': len(records), 'avg_rul': round(np.mean(ruls), 1),
+            total_unhealthy = len(unhealthy_records)
+            return {'total_predictions': total_unhealthy, 'avg_rul': round((sum(ruls)/len(ruls)), 1),
                    'avg_rul_km': avg_rul_km,
                    'critical_count': critical, 'warning_count': warning, 'normal_count': normal,
-                   'health_score': round(((normal / len(records)) * 100), 1)}
+                   'health_score': round(((normal / total_unhealthy) * 100), 1) if total_unhealthy > 0 else 100}
         except Exception as e:
             logger.error(f"Error: {e}")
             return {}
@@ -62,12 +64,16 @@ class FleetDashboard:
             rows = cursor.fetchall()
             conn.close()
             
-            return [{'name': c, 'avg_rul': round(a or 0, 1), 
+            components = [{'name': c, 'avg_rul': round(a or 0, 1), 
                     'avg_rul_km': round(km or (a or 0) * 40, 1), 
                     'total': t,
                     'critical': cr or 0, 'health': round(min(100, ((a or 0) / 500) * 100), 1),
                     'vehicle_category': vc or 'passenger_car'}
                    for c, a, km, t, cr, vc in rows]
+            
+            # Filter for unhealthy components
+            unhealthy_components = [comp for comp in components if comp['health'] < 100]
+            return unhealthy_components
         except Exception as e:
             logger.error(f"Error: {e}")
             return []

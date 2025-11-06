@@ -775,9 +775,9 @@
             <ul class="nav nav-pills nav-justified" id="tabs">
                 <li class="nav-item">
                     <button class="nav-link active" data-tab="fleet">
-                        <i class="fas fa-truck me-2"></i>
-                        <span class="d-none d-md-inline">Fleet Dashboard</span>
-                        <span class="d-md-none">Fleet</span>
+                        <i class="fas fa-tachometer-alt me-2"></i>
+                        <span class="d-none d-md-inline">Dashboard & Analytics</span>
+                        <span class="d-md-none">Dashboard</span>
                     </button>
                 </li>
                 <li class="nav-item">
@@ -785,13 +785,6 @@
                         <i class="fas fa-calculator me-2"></i>
                         <span class="d-none d-md-inline">Predict RUL</span>
                         <span class="d-md-none">Predict</span>
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link" data-tab="analytics">
-                        <i class="fas fa-chart-line me-2"></i>
-                        <span class="d-none d-md-inline">Analytics</span>
-                        <span class="d-md-none">Analytics</span>
                     </button>
                 </li>
                 <li class="nav-item">
@@ -944,8 +937,9 @@
             </div>
         </div>
 
-        <!-- Fleet Tab -->
+        <!-- Fleet & Analytics Tab -->
         <div id="fleet-tab" class="tab-content">
+            <!-- Fleet Dashboard Section -->
             <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
                 <h3 class="mb-0"><i class="fas fa-truck text-primary me-2"></i>Fleet Dashboard</h3>
                 <div class="d-flex align-items-center gap-2">
@@ -998,7 +992,6 @@
                 </div>
             </div>
             
-            <!-- Vehicle List -->
             <div class="card">
                 <div class="card-header">
                     <h4 class="mb-0"><i class="fas fa-list me-2"></i>Vehicle Fleet Status</h4>
@@ -1013,7 +1006,6 @@
                 </div>
             </div>
             
-            <!-- Vehicle Details Modal -->
             <div id="vehicleDetailsModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; overflow-y: auto;">
                 <div class="container py-5">
                     <div class="card shadow-lg" style="max-width: 1200px; margin: 0 auto;">
@@ -1036,255 +1028,243 @@
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Analytics Tab -->
-        <div id="analytics-tab" class="tab-content analytics-dashboard" style="display: none;">
-            <div class="analytics-header">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                    <div>
-                        <h3 class="mb-2"><i class="fas fa-chart-line me-3"></i>Analytics Dashboard</h3>
-                        <p class="mb-0 opacity-90">Comprehensive insights and performance metrics for your fleet</p>
-                    </div>
-                    <div class="analytics-filter-controls">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="fas fa-search"></i>
-                            <input type="text" class="form-control" id="analyticsSearchBox" placeholder="Search vehicles..." style="max-width: 200px;" oninput="filterAnalyticsVehicles()">
+            <hr class="my-5">
+
+            <!-- Analytics Dashboard Section -->
+            <div class="analytics-dashboard">
+                <div class="analytics-header">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <div>
+                            <h3 class="mb-2"><i class="fas fa-chart-line me-3"></i>Analytics Dashboard</h3>
+                            <p class="mb-0 opacity-90">Comprehensive insights and performance metrics for your fleet</p>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="fas fa-truck"></i>
-                            <select class="form-select" id="analyticsVehicle" onchange="loadAnalytics()">
-                                <option value="">All Vehicles (Fleet)</option>
-                            </select>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="fas fa-calendar-alt"></i>
-                            <select class="form-select" id="analyticsDays" onchange="loadAnalytics()">
-                                <option value="7">Last 7 days</option>
-                                <option value="30" selected>Last 30 days</option>
-                                <option value="90">Last 90 days</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Overall Dashboard -->
-            <div class="analytics-card overall-dashboard-card" id="overallDashboardSection">
-                <div class="card-header">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <h4 class="mb-0 text-white">
-                            <i class="fas fa-globe me-2"></i>Overall Fleet Dashboard
-                        </h4>
-                        <span class="badge bg-light text-dark px-3 py-2">
-                            <i class="fas fa-sync-alt fa-spin me-2"></i>Live Data
-                        </span>
-                    </div>
-                </div>
-                <div class="card-body" id="overallDashboard">
-                    <div class="text-center py-5">
-                        <div class="loading mx-auto"></div>
-                        <p class="text-muted mt-3 mb-0">Loading comprehensive fleet analytics...</p>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Vehicle Analytics Summary -->
-            <div class="analytics-card">
-                <div class="card-header">
-                    <h4 class="mb-0"><i class="fas fa-truck me-2"></i>Vehicle Analytics Summary</h4>
-                </div>
-                <div class="card-body" id="vehicleAnalyticsSummary">
-                    <div class="text-center py-4">
-                        <div class="loading mx-auto"></div>
-                        <p class="text-muted mt-3 mb-0">Analyzing vehicle performance data...</p>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Recommendations Section -->
-            <div class="analytics-card">
-                <div class="card-header">
-                    <h4 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Smart Recommendations</h4>
-                </div>
-                <div class="card-body" id="recommendationsSection">
-                    <div class="text-center py-4">
-                        <div class="loading mx-auto"></div>
-                        <p class="text-muted mt-3 mb-0">Generating intelligent recommendations...</p>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="row g-4 mb-4">
-                <!-- RUL Trend Chart -->
-                <div class="col-lg-8">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-chart-area me-2"></i>RUL Trend Analysis</h4>
-                        </div>
-                        <div class="card-body">
-                            <div class="chart-container">
-                                <canvas id="trendChart" height="80"></canvas>
+                        <div class="analytics-filter-controls">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-search"></i>
+                                <input type="text" class="form-control" id="analyticsSearchBox" placeholder="Search vehicles..." style="max-width: 200px;" oninput="filterAnalyticsVehicles()">
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-truck"></i>
+                                <select class="form-select" id="analyticsVehicle" onchange="loadAnalytics()">
+                                    <option value="">All Vehicles (Fleet)</option>
+                                </select>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-calendar-alt"></i>
+                                <select class="form-select" id="analyticsDays" onchange="loadAnalytics()">
+                                    <option value="7">Last 7 days</option>
+                                    <option value="30" selected>Last 30 days</option>
+                                    <option value="90">Last 90 days</option>
+                                </select>
                             </div>
                         </div>
                     </div>
                 </div>
                 
-                <!-- Component Distribution -->
-                <div class="col-lg-4">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Component Distribution</h4>
+                <div class="analytics-card overall-dashboard-card" id="overallDashboardSection">
+                    <div class="card-header">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <h4 class="mb-0 text-white">
+                                <i class="fas fa-globe me-2"></i>Overall Fleet Dashboard
+                            </h4>
+                            <span class="badge bg-light text-dark px-3 py-2">
+                                <i class="fas fa-sync-alt fa-spin me-2"></i>Live Data
+                            </span>
                         </div>
-                        <div class="card-body" id="distributionChart">
-                            <div class="text-center py-4">
-                                <div class="loading mx-auto"></div>
-                            </div>
+                    </div>
+                    <div class="card-body" id="overallDashboard">
+                        <div class="text-center py-5">
+                            <div class="loading mx-auto"></div>
+                            <p class="text-muted mt-3 mb-0">Loading comprehensive fleet analytics...</p>
                         </div>
                     </div>
                 </div>
-            </div>
-            
-            <div class="row g-4 mb-4">
-                <!-- Performance Metrics -->
-                <div class="col-lg-12">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Performance Metrics</h4>
-                        </div>
-                        <div class="card-body" id="performanceMetrics">
-                            <div class="text-center py-4">
-                                <div class="loading mx-auto"></div>
-                            </div>
+                
+                <div class="analytics-card">
+                    <div class="card-header">
+                        <h4 class="mb-0"><i class="fas fa-truck me-2"></i>Vehicle Analytics Summary</h4>
+                    </div>
+                    <div class="card-body" id="vehicleAnalyticsSummary">
+                        <div class="text-center py-4">
+                            <div class="loading mx-auto"></div>
+                            <p class="text-muted mt-3 mb-0">Analyzing vehicle performance data...</p>
                         </div>
                     </div>
                 </div>
-            </div>
-            
-            <div class="row g-4 mb-4">
-                <!-- Vehicle Category Analysis -->
-                <div class="col-lg-6">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-truck me-2"></i>Vehicle Category Analysis</h4>
+                
+                <div class="analytics-card">
+                    <div class="card-header">
+                        <h4 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Smart Recommendations</h4>
+                    </div>
+                    <div class="card-body" id="recommendationsSection">
+                        <div class="text-center py-4">
+                            <div class="loading mx-auto"></div>
+                            <p class="text-muted mt-3 mb-0">Generating intelligent recommendations...</p>
                         </div>
-                        <div class="card-body" id="vehicleCategoryAnalysis">
-                            <div class="text-center py-4">
-                                <div class="loading mx-auto"></div>
+                    </div>
+                </div>
+                
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-8">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-chart-area me-2"></i>RUL Trend Analysis</h4>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="trendChart" height="80"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-4">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Component Distribution</h4>
+                            </div>
+                            <div class="card-body" id="distributionChart">
+                                <div class="text-center py-4">
+                                    <div class="loading mx-auto"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
                 
-                <!-- Failure Prediction Analysis -->
-                <div class="col-lg-6">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Failure Prediction Analysis</h4>
-                        </div>
-                        <div class="card-body" id="failurePredictionAnalysis">
-                            <div class="text-center py-4">
-                                <div class="loading mx-auto"></div>
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-12">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Performance Metrics</h4>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="row g-4 mb-4">
-                <!-- Maintenance Schedule Optimization -->
-                <div class="col-lg-6">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Maintenance Schedule Optimization</h4>
-                        </div>
-                        <div class="card-body" id="maintenanceSchedule">
-                            <div class="text-center py-4">
-                                <div class="loading mx-auto"></div>
+                            <div class="card-body" id="performanceMetrics">
+                                <div class="text-center py-4">
+                                    <div class="loading mx-auto"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
                 
-                <!-- Sensor Correlation Analysis -->
-                <div class="col-lg-6">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-chart-scatter me-2"></i>Sensor Correlation Analysis</h4>
-                        </div>
-                        <div class="card-body" id="sensorCorrelationAnalysis">
-                            <div class="text-center py-4">
-                                <div class="loading mx-auto"></div>
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-truck me-2"></i>Vehicle Category Analysis</h4>
+                            </div>
+                            <div class="card-body" id="vehicleCategoryAnalysis">
+                                <div class="text-center py-4">
+                                    <div class="loading mx-auto"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-            
-            <div class="row g-4 mb-4">
-                <!-- Health Analysis -->
-                <div class="col-lg-6">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-heartbeat me-2"></i>Health Analysis</h4>
-                        </div>
-                        <div class="card-body">
-                            <div class="chart-container">
-                                <canvas id="healthChart" height="80"></canvas>
+                    
+                    <div class="col-lg-6">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Failure Prediction Analysis</h4>
+                            </div>
+                            <div class="card-body" id="failurePredictionAnalysis">
+                                <div class="text-center py-4">
+                                    <div class="loading mx-auto"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
                 
-                <!-- Cost Estimate -->
-                <div class="col-lg-6">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0">₹ Maintenance Cost Estimate</h4>
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Maintenance Schedule Optimization</h4>
+                            </div>
+                            <div class="card-body" id="maintenanceSchedule">
+                                <div class="text-center py-4">
+                                    <div class="loading mx-auto"></div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="card-body" id="costEstimate">
-                            <div class="text-center py-4">
-                                <div class="loading mx-auto"></div>
+                    </div>
+                    
+                    <div class="col-lg-6">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-chart-scatter me-2"></i>Sensor Correlation Analysis</h4>
+                            </div>
+                            <div class="card-body" id="sensorCorrelationAnalysis">
+                                <div class="text-center py-4">
+                                    <div class="loading mx-auto"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            
-            <!-- Component RUL Evolution Chart -->
-            <div class="row g-4 mb-4">
-                <div class="col-lg-12">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Component RUL Evolution Over Time</h4>
+                
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-heartbeat me-2"></i>Health Analysis</h4>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="healthChart" height="80"></canvas>
+                                </div>
+                            </div>
                         </div>
-                        <div class="card-body">
-                            <div class="chart-container">
-                                <canvas id="componentRulEvolutionChart" height="100"></canvas>
+                    </div>
+                    
+                    <div class="col-lg-6">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0">₹ Maintenance Cost Estimate</h4>
+                            </div>
+                            <div class="card-body" id="costEstimate">
+                                <div class="text-center py-4">
+                                    <div class="loading mx-auto"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            
-            <!-- RUL Distribution by Sensor Type -->
-            <div class="row g-4 mb-4">
-                <div class="col-lg-12">
-                    <div class="analytics-card h-100">
-                        <div class="card-header">
-                            <h4 class="mb-0"><i class="fas fa-sensors me-2"></i>RUL Distribution by Sensor Type</h4>
+                
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-12">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-chart-line me-2"></i>Component RUL Evolution Over Time</h4>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="componentRulEvolutionChart" height="100"></canvas>
+                                </div>
+                            </div>
                         </div>
-                        <div class="card-body" id="sensorRulDistribution">
-                            <div class="text-center py-4">
-                                <div class="loading mx-auto"></div>
-                                <p class="text-muted mt-3 mb-0">Analyzing sensor health data...</p>
+                    </div>
+                </div>
+                
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-12">
+                        <div class="analytics-card h-100">
+                            <div class="card-header">
+                                <h4 class="mb-0"><i class="fas fa-sensors me-2"></i>RUL Distribution by Sensor Type</h4>
+                            </div>
+                            <div class="card-body" id="sensorRulDistribution">
+                                <div class="text-center py-4">
+                                    <div class="loading mx-auto"></div>
+                                    <p class="text-muted mt-3 mb-0">Analyzing sensor health data...</p>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-
+        
         <!-- Scheduler Tab -->
         <div id="scheduler-tab" class="tab-content" style="display: none;">
             <div class="d-flex justify-content-between align-items-center mb-4">
@@ -1386,8 +1366,10 @@
                 document.getElementById(btn.dataset.tab + '-tab').style.display = 'block';
                 btn.classList.add('active');
                 
-                if(btn.dataset.tab === 'fleet') loadFleet();
-                if(btn.dataset.tab === 'analytics') loadAnalytics();
+                if(btn.dataset.tab === 'fleet') {
+                    loadFleet();
+                    loadAnalytics();
+                }
                 if(btn.dataset.tab === 'scheduler') {
                     loadVehiclesForScheduler();
                     loadScheduler();
@@ -1395,9 +1377,10 @@
             });
         });
 
-        // Load fleet data on page load
+        // Load fleet and analytics data on page load
         document.addEventListener('DOMContentLoaded', function() {
             loadFleet();
+            loadAnalytics();
         });
 
         // Define all 13 components
@@ -2364,10 +2347,11 @@
                     if(dashboard.critical_components && dashboard.critical_components.length > 0) {
                         html += `
                             <div class="mt-4">
-                                <h6 class="text-danger mb-3 fw-bold">
-                                    <i class="fas fa-exclamation-triangle me-2"></i>Top Critical Components Requiring Immediate Attention
-                                </h6>
-                                <div class="table-responsive">
+                                <h5 class="mb-3"><i class="fas fa-exclamation-triangle text-danger me-2"></i>Most Critical Components</h5>
+                                <p class="text-muted small">
+                                    Showing up to 5 components with the lowest health score. Healthy components are not displayed.
+                                </p>
+                                <div class="table-responsive critical-components-table">
                                     <table class="table critical-components-table">
                                         <thead>
                                             <tr>

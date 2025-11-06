@@ -1,3 +1,31 @@
+# Python env and caches
+venv/
+.env
+__pycache__/
+*.pyc
+
+# Data and large artifacts
+predictions.db
+*.db
+*.sqlite
+*.sqlite3
+/data/
+/datasets/
+/notebooks/
+*.ipynb
+
+# Large images and media (keep UI assets small)
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+
+# Node artifacts if any
+node_modules/
+.build/
+dist/
+
 # Exclude large and writable artifacts from the serverless bundle
 trained_model.pkl
 *.pkl

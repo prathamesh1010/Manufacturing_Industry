@@ -5,8 +5,17 @@ A Flask-based web application for predicting Remaining Useful Life (RUL) of auto
 
 from flask import Flask, render_template, request, jsonify
 import joblib
-import pandas as pd
-import numpy as np
+# Optional heavy libs (kept out of Vercel bundle by removing from requirements)
+try:
+    import pandas as pd  # noqa: F401
+    PANDAS_AVAILABLE = True
+except Exception:
+    PANDAS_AVAILABLE = False
+try:
+    import numpy as np  # noqa: F401
+    NUMPY_AVAILABLE = True
+except Exception:
+    NUMPY_AVAILABLE = False
 import os
 import logging
 import requests
@@ -15,7 +24,12 @@ from typing import Dict, Any, Optional, Tuple, List
 import traceback
 import json
 import sqlite3
-from sklearn.ensemble import RandomForestRegressor
+# Optional sklearn import to avoid heavy deployment size on Vercel
+try:
+    from sklearn.ensemble import RandomForestRegressor  # noqa: F401
+    SKLEARN_AVAILABLE = True
+except Exception:
+    SKLEARN_AVAILABLE = False
 
 from config import Config
 
@@ -259,7 +273,9 @@ class PredictiveMaintenanceAPI:
                     out_of_range_fields["Ambient_Temp"] = {"value": val, "range": [vmin, vmax]}
                 input_data["Ambient_Temp"] = val
             
-            # Create a DataFrame with the input data
+            # Create a DataFrame with the input data (requires pandas)
+            if not PANDAS_AVAILABLE:
+                raise RuntimeError('Pandas not available in this deployment. Predictions are disabled.')
             input_df = pd.DataFrame([input_data])
             
             # Encode categorical variables
@@ -331,7 +347,7 @@ class PredictiveMaintenanceAPI:
             logger.error(traceback.format_exc())
             return None
     
-    def _calculate_confidence(self, input_df: pd.DataFrame) -> float:
+    def _calculate_confidence(self, input_df) -> float:
         """
         Calculate prediction confidence based on tree variance.
         
@@ -346,11 +362,15 @@ class PredictiveMaintenanceAPI:
         
         try:
             # Get predictions from all trees
-            predictions = np.array([tree.predict(input_df)[0] for tree in self.model.estimators_])
+            preds = [float(tree.predict(input_df)[0]) for tree in self.model.estimators_]
             
-            # Calculate coefficient of variation as confidence measure
-            std_dev = np.std(predictions)
-            mean_pred = np.mean(predictions)
+            # Calculate coefficient of variation as confidence measure (pure Python)
+            n = len(preds)
+            if n == 0:
+                return 0.5
+            mean_pred = sum(preds) / n
+            var = (sum((p - mean_pred) ** 2 for p in preds) / n) if n > 0 else 0
+            std_dev = var ** 0.5
             
             if mean_pred == 0:
                 return 0.5
@@ -508,9 +528,10 @@ def old_index():
         history = pm_api.get_prediction_history(limit=100)
         if history:
             ruls = [h['predicted_rul'] for h in history]
+            avg = (sum(ruls) / len(ruls)) if ruls else 0
             stats = {
                 'total_predictions': len(history),
-                'avg_rul': round(np.mean(ruls), 1) if ruls else 0,
+                'avg_rul': round(avg, 1) if ruls else 0,
                 'critical_components': sum(1 for r in ruls if r < 50),
                 'recent_activity': len(history)
             }
@@ -721,6 +742,8 @@ def batch_predict_all_components():
             }), 503
         
         # Read the dataset
+        if not PANDAS_AVAILABLE:
+            return jsonify({'success': False, 'error': 'Pandas not available on this deployment.'}), 503
         df = pd.read_csv(Config.DATASET_PATH)
         
         # Get latest entry for each component
@@ -938,14 +961,20 @@ def get_statistics():
         ruls = [h['predicted_rul'] for h in history]
         confidences = [h.get('confidence', 0.5) for h in history if h.get('confidence')]
         
+        avg = (sum(ruls) / len(ruls)) if ruls else 0
+        sorted_r = sorted(ruls)
+        median = (sorted_r[len(sorted_r)//2] if len(sorted_r) % 2 == 1 else (sorted_r[len(sorted_r)//2 - 1] + sorted_r[len(sorted_r)//2]) / 2) if ruls else 0
+        conf_avg = (sum(confidences) / len(confidences)) if confidences else 0
+        variance = (sum((x - avg) ** 2 for x in ruls) / len(ruls)) if ruls else 0
+        std_dev = variance ** 0.5
         stats = {
             'total_predictions': len(history),
-            'average_rul': round(np.mean(ruls), 2) if ruls else 0,
+            'average_rul': round(avg, 2) if ruls else 0,
             'min_rul': round(min(ruls), 2) if ruls else 0,
             'max_rul': round(max(ruls), 2) if ruls else 0,
-            'median_rul': round(np.median(ruls), 2) if ruls else 0,
-            'average_confidence': round(np.mean(confidences), 2) if confidences else 0,
-            'std_dev': round(np.std(ruls), 2) if ruls else 0
+            'median_rul': round(median, 2) if ruls else 0,
+            'average_confidence': round(conf_avg, 2) if confidences else 0,
+            'std_dev': round(std_dev, 2) if ruls else 0
         }
         
         # Health distribution
@@ -1205,7 +1234,7 @@ def get_health_score(component):
             }), 404
         
         ruls = [h['predicted_rul'] for h in component_history]
-        avg_rul = np.mean(ruls)
+        avg_rul = (sum(ruls) / len(ruls)) if ruls else 0
         
         # Calculate health score (0-100)
         # Higher is better

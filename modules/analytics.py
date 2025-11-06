@@ -2,7 +2,6 @@
 from flask import Blueprint, request, jsonify
 from datetime import datetime, timedelta
 import sqlite3
-import numpy as np
 import logging
 
 logger = logging.getLogger(__name__)
@@ -30,7 +29,9 @@ class Analytics:
             
             trend = 'stable'
             if len(avg_ruls) >= 7:
-                diff = np.mean(avg_ruls[-7:]) - np.mean(avg_ruls[:7])
+                tail_avg = sum(avg_ruls[-7:]) / 7
+                head_avg = sum(avg_ruls[:7]) / 7
+                diff = tail_avg - head_avg
                 if diff > 20: trend = 'improving'
                 elif diff < -20: trend = 'declining'
             
@@ -846,7 +847,9 @@ class Analytics:
                 # Calculate trend
                 trend = 'stable'
                 if len(avg_ruls) >= 3:
-                    diff = np.mean(avg_ruls[-3:]) - np.mean(avg_ruls[:3])
+                    tail_avg = sum(avg_ruls[-3:]) / 3
+                    head_avg = sum(avg_ruls[:3]) / 3
+                    diff = tail_avg - head_avg
                     if diff > 15: 
                         trend = 'improving'
                     elif diff < -15: 
