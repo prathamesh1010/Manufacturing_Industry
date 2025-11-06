@@ -38,11 +38,9 @@ from modules.fleet_dashboard import fleet_bp
 from modules.analytics import analytics_bp
 from modules.scheduler import scheduler_bp
 
-# Suppress sklearn warnings
+# Suppress warnings without importing sklearn
 import warnings
-from sklearn.exceptions import DataConversionWarning
-warnings.filterwarnings('ignore', category=DataConversionWarning)
-warnings.filterwarnings('ignore', category=UserWarning)
+warnings.filterwarnings('ignore')
 
 # Configure logging
 # On Vercel, only use StreamHandler (no file logging due to read-only filesystem except /tmp)

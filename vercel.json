@@ -3,6 +3,26 @@
   "builds": [
     { "src": "app.py", "use": "@vercel/python" }
   ],
+  "functions": {
+    "app.py": {
+      "excludeFiles": [
+        "**/*.ipynb",
+        "**/*.db",
+        "**/*.sqlite*",
+        "data/**",
+        "datasets/**",
+        "notebooks/**",
+        "**/*.jpg",
+        "**/*.jpeg",
+        "**/*.png",
+        "**/*.gif",
+        "**/*.webp",
+        "**/*.joblib",
+        "**/*.pkl",
+        "models/**"
+      ]
+    }
+  },
   "routes": [
     { "src": "/(.*)", "dest": "app.py" }
   ]
