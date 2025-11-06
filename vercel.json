@@ -1,10 +1,7 @@
 {
   "version": 2,
-  "builds": [
-    { "src": "app.py", "use": "@vercel/python" }
-  ],
   "functions": {
-    "app.py": {
+    "api/index.py": {
       "excludeFiles": [
         "**/*.ipynb",
         "**/*.db",
@@ -23,8 +20,8 @@
       ]
     }
   },
-  "routes": [
-    { "src": "/(.*)", "dest": "app.py" }
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index.py" }
   ]
 }
 
