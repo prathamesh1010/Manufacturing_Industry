@@ -2,6 +2,12 @@
   "version": 2,
   "functions": {
     "api/index.py": {
+      "includeFiles": [
+        "templates/**",
+        "static/**",
+        "modules/**",
+        "config.py"
+      ],
       "excludeFiles": [
         "**/*.ipynb",
         "**/*.db",
@@ -20,8 +26,8 @@
       ]
     }
   },
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index.py" }
+  "routes": [
+    { "src": "/(.*)", "dest": "/api/index.py" }
   ]
 }
 
