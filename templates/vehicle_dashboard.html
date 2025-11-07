@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Analytics Dashboard</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #f4f7f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .widget {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #333;
+        }
+        .metric-label {
+            font-size: 1rem;
+            color: #666;
+        }
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-green { background-color: #28a745; }
+        .status-orange { background-color: #fd7e14; }
+        .status-red { background-color: #dc3545; }
+        .chart-container {
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <h2>Vehicle Analytics Dashboard</h2>
+            </div>
+            <div class="col-md-3">
+                <select id="vehicleSelector" class="form-control"></select>
+            </div>
+            <div class="col-md-3">
+                <select id="componentSelector" class="form-control"></select>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Left Column -->
+            <div class="col-md-3">
+                <div class="widget text-center">
+                    <i class="fas fa-calendar-day fa-2x text-primary mb-2"></i>
+                    <div class="metric-label">Days Since Inspection</div>
+                    <div id="daysSinceInspection" class="metric-value">...</div>
+                </div>
+                <div class="widget text-center">
+                    <i class="fas fa-wrench fa-2x text-secondary mb-2"></i>
+                    <div class="metric-label">Last Repair Date</div>
+                    <div id="lastRepairDate" class="metric-value" style="font-size: 1.5rem;">...</div>
+                </div>
+                <div class="widget text-center">
+                    <i class="fas fa-calendar-check fa-2x text-success mb-2"></i>
+                    <div class="metric-label">Predicted Maintenance Date</div>
+                    <div id="predictedMaintenanceDate" class="metric-value" style="font-size: 1.5rem;">...</div>
+                </div>
+                <div class="widget text-center">
+                    <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                    <div class="metric-label">Risk of Breakdown</div>
+                    <div id="riskOfBreakdown" class="metric-value">...</div>
+                </div>
+            </div>
+
+            <!-- Center Column -->
+            <div class="col-md-6">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="widget text-center">
+                            <div class="metric-label">Avg Daily Usage</div>
+                            <div id="avgDailyUsage" class="metric-value">...</div>
+                            <small id="fleetAvgUsage"></small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="widget text-center">
+                            <div class="metric-label">Avg Temperature</div>
+                            <div id="avgTemperature" class="metric-value">...</div>
+                            <small id="fleetAvgTemp"></small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="widget text-center">
+                            <div class="metric-label">Lifetime Cost</div>
+                            <div id="lifetimeCost" class="metric-value">...</div>
+                            <small id="fleetAvgCost"></small>
+                        </div>
+                    </div>
+                </div>
+                <div class="widget">
+                    <h5 class="mb-3">Engine Usage Trends</h5>
+                    <div class="chart-container">
+                        <canvas id="engineUsageChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-md-3">
+                <div class="widget text-center">
+                    <div class="metric-label">RUL Predicted</div>
+                    <div id="rulPredicted" class="metric-value">...</div>
+                </div>
+                <div class="widget text-center">
+                    <div class="metric-label">RUL Range</div>
+                    <div id="rulRange" class="metric-value">...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const vehicleSelector = document.getElementById('vehicleSelector');
+            const componentSelector = document.getElementById('componentSelector');
+
+            let usageChart;
+
+            function createOrUpdateChart(chartId, chartData) {
+                const ctx = document.getElementById(chartId).getContext('2d');
+                if (window[chartId]) {
+                    window[chartId].data = chartData.data;
+                    window[chartId].update();
+                } else {
+                    window[chartId] = new Chart(ctx, {
+                        type: 'line',
+                        data: chartData.data,
+                        options: chartData.options
+                    });
+                }
+            }
+
+            async function fetchData(vehicleId, component) {
+                const response = await fetch(`/api/vehicle-dashboard?vehicle_id=${vehicleId}&component=${component}`);
+                const result = await response.json();
+                if (result.success) {
+                    updateDashboard(result.data);
+                }
+            }
+
+            function updateDashboard(data) {
+                // Left Column
+                document.getElementById('daysSinceInspection').textContent = data.maintenance.days_since_inspection;
+                document.getElementById('lastRepairDate').textContent = new Date(data.maintenance.last_repair_date).toLocaleDateString();
+                document.getElementById('predictedMaintenanceDate').textContent = new Date(data.maintenance.predicted_maintenance_date).toLocaleDateString();
+                document.getElementById('riskOfBreakdown').textContent = data.maintenance.risk_of_breakdown;
+
+                // Center Column
+                document.getElementById('avgDailyUsage').textContent = `${data.usage.avg_daily_usage_hrs.toFixed(1)} hrs`;
+                document.getElementById('fleetAvgUsage').textContent = `Fleet Avg: ${data.usage.fleet_avg_usage_hrs.toFixed(1)} hrs`;
+                document.getElementById('avgTemperature').textContent = `${data.telemetry.avg_temperature_celsius.toFixed(0)}°C`;
+                document.getElementById('fleetAvgTemp').textContent = `Fleet Avg: ${data.telemetry.fleet_avg_temperature_celsius.toFixed(0)}°C`;
+                document.getElementById('lifetimeCost').textContent = `₹${data.cost.cumulative_lifetime_cost}`;
+                document.getElementById('fleetAvgCost').textContent = `Fleet Avg: ₹${data.cost.fleet_avg_cost}`;
+
+                // Right Column
+                document.getElementById('rulPredicted').textContent = `${data.rul.predicted_rul_years} years`;
+                document.getElementById('rulRange').textContent = `${data.rul.rul_range_years[0]} - ${data.rul.rul_range_years[1]} years`;
+
+                // Chart
+                const usageChartData = {
+                    data: {
+                        labels: data.trends.engine_usage.labels,
+                        datasets: [{
+                            label: 'Usage per Day (hrs)',
+                            data: data.trends.engine_usage.data,
+                            borderColor: '#007bff',
+                            fill: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                    }
+                };
+                createOrUpdateChart('engineUsageChart', usageChartData);
+            }
+
+            async function initialize() {
+                const vehiclesResponse = await fetch('/api/vehicle-summary');
+                const vehiclesResult = await vehiclesResponse.json();
+                if (vehiclesResult.success) {
+                    vehiclesResult.data.forEach(v => {
+                        const option = new Option(v.vehicle_id, v.vehicle_id);
+                        vehicleSelector.add(option);
+                    });
+                }
+
+                const componentsResponse = await fetch('/api/distribution');
+                const componentsResult = await componentsResponse.json();
+                if (componentsResult.success) {
+                    // Assuming the API returns a list of components
+                    // This might need adjustment based on the actual API response
+                    const components = [...new Set(componentsResult.data.map(item => item.component))];
+                    components.forEach(c => {
+                        const option = new Option(c, c);
+                        componentSelector.add(option);
+                    });
+                }
+                
+                vehicleSelector.addEventListener('change', () => {
+                    fetchData(vehicleSelector.value, componentSelector.value);
+                });
+                componentSelector.addEventListener('change', () => {
+                    fetchData(vehicleSelector.value, componentSelector.value);
+                });
+
+                if (vehicleSelector.options.length > 0 && componentSelector.options.length > 0) {
+                    fetchData(vehicleSelector.value, componentSelector.value);
+                }
+            }
+
+            initialize();
+        });
+    </script>
+</body>
+</html>

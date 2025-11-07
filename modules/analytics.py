@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify
 from datetime import datetime, timedelta
 import sqlite3
 import logging
+from config import Config
 
 logger = logging.getLogger(__name__)
 
@@ -319,12 +320,31 @@ class Analytics:
             cursor = conn.cursor()
             
             # Build WHERE clause for vehicle filtering
-            where_clause = ""
             params = []
             if vehicle_id:
-                where_clause = "WHERE vehicle_id = ?"
+                base_query = """
+                    WITH latest_predictions AS (
+                        SELECT
+                            p.*,
+                            ROW_NUMBER() OVER(PARTITION BY p.vehicle_id, p.component ORDER BY p.timestamp DESC) as rn
+                        FROM predictions p
+                        WHERE p.vehicle_id = ?
+                    )
+                    SELECT * FROM latest_predictions WHERE rn = 1
+                """
                 params = [vehicle_id]
-            
+            else:
+                base_query = """
+                    WITH latest_predictions AS (
+                        SELECT
+                            p.*,
+                            ROW_NUMBER() OVER(PARTITION BY p.vehicle_id, p.component ORDER BY p.timestamp DESC) as rn
+                        FROM predictions p
+                        WHERE p.vehicle_id IS NOT NULL AND p.vehicle_id != 'Unknown'
+                    )
+                    SELECT * FROM latest_predictions WHERE rn = 1
+                """
+
             # Overall statistics
             cursor.execute(f'''SELECT 
                 COUNT(*) as total_predictions,
@@ -335,7 +355,7 @@ class Analytics:
                 MIN(predicted_rul) as min_rul,
                 MAX(predicted_rul) as max_rul,
                 AVG(confidence) as avg_confidence
-                FROM predictions {where_clause}''', params)
+                FROM ({base_query})''', params)
             overall_stats = cursor.fetchone()
             
             # Health distribution
@@ -345,7 +365,7 @@ class Analytics:
                 SUM(CASE WHEN predicted_rul >= 200 AND predicted_rul < 300 THEN 1 ELSE 0 END) as fair,
                 SUM(CASE WHEN predicted_rul >= 100 AND predicted_rul < 200 THEN 1 ELSE 0 END) as poor,
                 SUM(CASE WHEN predicted_rul < 100 THEN 1 ELSE 0 END) as critical
-                FROM predictions {where_clause}''', params)
+                FROM ({base_query})''', params)
             health_dist = cursor.fetchone()
             
             # Recent activity (last 7 days)
@@ -641,8 +661,20 @@ class Analytics:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
             
+            # Use a CTE to get the latest prediction for each component of each vehicle
+            base_query = """
+                WITH latest_predictions AS (
+                    SELECT
+                        p.*,
+                        ROW_NUMBER() OVER(PARTITION BY vehicle_id, component ORDER BY timestamp DESC) as rn
+                    FROM predictions p
+                    WHERE p.vehicle_id IS NOT NULL AND p.vehicle_id != 'Unknown'
+                )
+                SELECT * FROM latest_predictions WHERE rn = 1
+            """
+            
             # Overall fleet statistics
-            cursor.execute('''SELECT 
+            cursor.execute(f'''SELECT 
                 COUNT(*) as total_predictions,
                 COUNT(DISTINCT vehicle_id) as total_vehicles,
                 COUNT(DISTINCT component) as total_components,
@@ -652,20 +684,18 @@ class Analytics:
                 MIN(predicted_rul) as min_rul,
                 MAX(predicted_rul) as max_rul,
                 AVG(confidence) as avg_confidence
-                FROM predictions
-                WHERE vehicle_id IS NOT NULL AND vehicle_id != 'Unknown' ''')
+                FROM ({base_query})''')
             
             fleet_stats = cursor.fetchone()
             
             # Health distribution
-            cursor.execute('''SELECT 
+            cursor.execute(f'''SELECT 
                 SUM(CASE WHEN predicted_rul >= 400 THEN 1 ELSE 0 END) as excellent,
                 SUM(CASE WHEN predicted_rul >= 300 AND predicted_rul < 400 THEN 1 ELSE 0 END) as good,
                 SUM(CASE WHEN predicted_rul >= 200 AND predicted_rul < 300 THEN 1 ELSE 0 END) as fair,
                 SUM(CASE WHEN predicted_rul >= 100 AND predicted_rul < 200 THEN 1 ELSE 0 END) as poor,
                 SUM(CASE WHEN predicted_rul < 100 THEN 1 ELSE 0 END) as critical
-                FROM predictions
-                WHERE vehicle_id IS NOT NULL AND vehicle_id != 'Unknown' ''')
+                FROM ({base_query})''')
             
             health_dist = cursor.fetchone()
             
@@ -873,6 +903,66 @@ class Analytics:
             logger.error(f"Error getting component RUL evolution: {e}")
             return []
     
+    def get_vehicle_rul_evolution(self, days=30, limit=5):
+        """Get RUL evolution for top vehicles over time (by prediction count)"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            cursor.execute('''SELECT vehicle_id, COUNT(*) as cnt
+                              FROM predictions
+                              WHERE vehicle_id IS NOT NULL AND vehicle_id != 'Unknown'
+                              GROUP BY vehicle_id
+                              ORDER BY cnt DESC
+                              LIMIT ?''', (limit,))
+            vehicles = [row[0] for row in cursor.fetchall()]
+            if not vehicles:
+                conn.close()
+                return []
+            since = (datetime.now() - timedelta(days=days)).isoformat()
+            result = []
+            for vid in vehicles:
+                cursor.execute('''SELECT DATE(timestamp) as date,
+                                         AVG(predicted_rul) as avg_rul,
+                                         AVG(predicted_rul_km) as avg_rul_km,
+                                         MIN(predicted_rul) as min_rul,
+                                         MAX(predicted_rul) as max_rul,
+                                         COUNT(*) as count
+                                  FROM predictions
+                                  WHERE vehicle_id = ? AND timestamp >= ?
+                                  GROUP BY DATE(timestamp)
+                                  ORDER BY date''', (vid, since))
+                rows = cursor.fetchall()
+                dates = [str(r[0]) for r in rows]
+                avg_ruls = [round((r[1] or 0), 1) for r in rows]
+                min_ruls = [round((r[3] or 0), 1) for r in rows]
+                max_ruls = [round((r[4] or 0), 1) for r in rows]
+                counts = [r[5] for r in rows]
+                # Simple 3-point trend
+                trend = 'stable'
+                if len(avg_ruls) >= 3:
+                    tail_avg = sum(avg_ruls[-3:]) / 3
+                    head_avg = sum(avg_ruls[:3]) / 3
+                    diff = tail_avg - head_avg
+                    if diff > 15:
+                        trend = 'improving'
+                    elif diff < -15:
+                        trend = 'declining'
+                result.append({
+                    'vehicle_id': vid,
+                    'dates': dates,
+                    'avg_rul': avg_ruls,
+                    'min_rul': min_ruls,
+                    'max_rul': max_ruls,
+                    'count': counts,
+                    'trend': trend,
+                    'current_avg_rul': avg_ruls[-1] if avg_ruls else 0
+                })
+            conn.close()
+            return result
+        except Exception as e:
+            logger.error(f"Error getting vehicle RUL evolution: {e}")
+            return []
+    
     def get_rul_distribution_by_sensor(self):
         """Get RUL distribution grouped by sensor type to understand which sensors indicate health"""
         try:
@@ -946,12 +1036,84 @@ class Analytics:
             logger.error(f"Error getting RUL distribution by sensor: {e}")
             return []
 
+    def get_vehicle_dashboard(self, vehicle_id, component):
+        """Get all data for the vehicle specific dashboard"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+
+            # This is a placeholder for real data.
+            # In a real application, you would query your database for this information.
+            
+            # Maintenance Data
+            days_since_inspection = 25
+            last_repair_date = "2023-11-05"
+            predicted_maintenance_date = "2026-11-05"
+            risk_of_breakdown = "Low"
+
+            # Usage Data
+            avg_daily_usage_hrs = 2.5
+            fleet_avg_usage_hrs = 2.25
+
+            # Telemetry Data
+            avg_temperature_celsius = 90
+            fleet_avg_temperature_celsius = 94
+
+            # Cost Data
+            cumulative_lifetime_cost = 1500
+            fleet_avg_cost = 1000
+
+            # RUL Data
+            predicted_rul_years = 10
+            rul_range_years = [8, 12]
+
+            # Trends Data
+            engine_usage_labels = ["Month 6", "Month 12", "Month 18", "Month 24"]
+            engine_usage_data = [1.8, 2.5, 2.8, 2.2]
+
+            conn.close()
+
+            return {
+                'maintenance': {
+                    'days_since_inspection': days_since_inspection,
+                    'last_repair_date': last_repair_date,
+                    'predicted_maintenance_date': predicted_maintenance_date,
+                    'risk_of_breakdown': risk_of_breakdown,
+                },
+                'usage': {
+                    'avg_daily_usage_hrs': avg_daily_usage_hrs,
+                    'fleet_avg_usage_hrs': fleet_avg_usage_hrs,
+                },
+                'telemetry': {
+                    'avg_temperature_celsius': avg_temperature_celsius,
+                    'fleet_avg_temperature_celsius': fleet_avg_temperature_celsius,
+                },
+                'cost': {
+                    'cumulative_lifetime_cost': cumulative_lifetime_cost,
+                    'fleet_avg_cost': fleet_avg_cost,
+                },
+                'rul': {
+                    'predicted_rul_years': predicted_rul_years,
+                    'rul_range_years': rul_range_years,
+                },
+                'trends': {
+                    'engine_usage': {
+                        'labels': engine_usage_labels,
+                        'data': engine_usage_data,
+                    }
+                }
+            }
+
+        except Exception as e:
+            logger.error(f"Error getting vehicle dashboard data: {e}")
+            return {}
+
 
 @analytics_bp.route('/trends')
 def analytics_trends():
     try:
         days = request.args.get('days', 30, type=int)
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_trends(days)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -960,7 +1122,7 @@ def analytics_trends():
 @analytics_bp.route('/distribution')
 def analytics_distribution():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_component_distribution()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -969,7 +1131,7 @@ def analytics_distribution():
 @analytics_bp.route('/health')
 def analytics_health():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_health_analysis()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -978,7 +1140,7 @@ def analytics_health():
 @analytics_bp.route('/recommendations')
 def analytics_recommendations():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_recommendations()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -987,7 +1149,7 @@ def analytics_recommendations():
 @analytics_bp.route('/cost')
 def analytics_cost():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_cost_estimate()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -996,7 +1158,7 @@ def analytics_cost():
 @analytics_bp.route('/vehicle-categories')
 def analytics_vehicle_categories():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_vehicle_category_analysis()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1005,7 +1167,7 @@ def analytics_vehicle_categories():
 @analytics_bp.route('/failure-prediction')
 def analytics_failure_prediction():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_failure_prediction_analysis()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1014,7 +1176,7 @@ def analytics_failure_prediction():
 @analytics_bp.route('/maintenance-schedule')
 def analytics_maintenance_schedule():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_maintenance_schedule_optimization()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1024,7 +1186,7 @@ def analytics_maintenance_schedule():
 def analytics_performance_metrics():
     try:
         vehicle_id = request.args.get('vehicle_id', None)
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_performance_metrics(vehicle_id)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1034,7 +1196,7 @@ def analytics_performance_metrics():
 def analytics_sensor_correlation():
     try:
         vehicle_id = request.args.get('vehicle_id', None)
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_sensor_correlation_analysis(vehicle_id)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1043,7 +1205,7 @@ def analytics_sensor_correlation():
 @analytics_bp.route('/vehicle-summary')
 def analytics_vehicle_summary():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_vehicle_analytics_summary()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1052,7 +1214,7 @@ def analytics_vehicle_summary():
 @analytics_bp.route('/vehicle/<vehicle_id>/components')
 def analytics_vehicle_components(vehicle_id):
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_vehicle_component_analysis(vehicle_id)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1061,7 +1223,7 @@ def analytics_vehicle_components(vehicle_id):
 @analytics_bp.route('/vehicle/<vehicle_id>/health')
 def analytics_vehicle_health(vehicle_id):
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_vehicle_health_analysis(vehicle_id)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1070,7 +1232,7 @@ def analytics_vehicle_health(vehicle_id):
 @analytics_bp.route('/vehicle/<vehicle_id>/cost')
 def analytics_vehicle_cost(vehicle_id):
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_vehicle_cost_estimate(vehicle_id)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1079,7 +1241,7 @@ def analytics_vehicle_cost(vehicle_id):
 @analytics_bp.route('/overall-dashboard')
 def analytics_overall_dashboard():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_overall_dashboard()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1090,7 +1252,7 @@ def analytics_component_rul_evolution():
     try:
         component = request.args.get('component', None)
         days = request.args.get('days', 30, type=int)
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_component_rul_evolution(component, days)})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1099,8 +1261,26 @@ def analytics_component_rul_evolution():
 @analytics_bp.route('/sensor-rul-distribution')
 def analytics_sensor_rul_distribution():
     try:
-        a = Analytics('predictions.db')
+        a = Analytics(Config.DB_PATH)
         return jsonify({'success': True, 'data': a.get_rul_distribution_by_sensor()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@analytics_bp.route('/vehicle-rul-evolution')
+def analytics_vehicle_rul_evolution():
+    try:
+        days = request.args.get('days', 30, type=int)
+        a = Analytics(Config.DB_PATH)
+        return jsonify({'success': True, 'data': a.get_vehicle_rul_evolution(days)})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@analytics_bp.route('/vehicle-dashboard')
+def vehicle_dashboard():
+    try:
+        vehicle_id = request.args.get('vehicle_id')
+        component = request.args.get('component')
+        a = Analytics(Config.DB_PATH)
+        return jsonify({'success': True, 'data': a.get_vehicle_dashboard(vehicle_id, component)})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500

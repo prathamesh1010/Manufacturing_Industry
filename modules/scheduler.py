@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify
 from datetime import datetime, timedelta
 import sqlite3
 import logging
+from config import Config
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +105,7 @@ def scheduler_upcoming():
     try:
         days = request.args.get('days', 30, type=int)
         vehicle_id = request.args.get('vehicle_id', None)
-        s = Scheduler('predictions.db')
+        s = Scheduler(Config.DB_PATH)
         data = s.get_upcoming(days, vehicle_id)
         return jsonify({'success': True, 'data': data, 'count': len(data)})
     except Exception as e:
@@ -115,7 +116,7 @@ def scheduler_upcoming():
 def scheduler_add():
     try:
         data = request.json
-        s = Scheduler('predictions.db')
+        s = Scheduler(Config.DB_PATH)
         success = s.add_task(
             data.get('component'),
             data.get('predicted_rul', 0),
@@ -133,7 +134,7 @@ def scheduler_add():
 def scheduler_complete():
     try:
         data = request.json
-        s = Scheduler('predictions.db')
+        s = Scheduler(Config.DB_PATH)
         success = s.complete_task(data.get('task_id'))
         return jsonify({'success': success})
     except Exception as e:
@@ -144,7 +145,7 @@ def scheduler_complete():
 def scheduler_delete():
     try:
         data = request.json
-        s = Scheduler('predictions.db')
+        s = Scheduler(Config.DB_PATH)
         success = s.delete_task(data.get('task_id'))
         return jsonify({'success': success})
     except Exception as e:

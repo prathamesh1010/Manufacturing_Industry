@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify
 from datetime import datetime, timedelta
 import sqlite3
 import logging
+from config import Config
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +83,7 @@ class FleetDashboard:
 @fleet_bp.route('/overview')
 def fleet_overview():
     try:
-        db = FleetDashboard('predictions.db')
+        db = FleetDashboard(Config.DB_PATH)
         return jsonify({'success': True, 'data': db.get_overview()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -91,7 +92,7 @@ def fleet_overview():
 @fleet_bp.route('/components')
 def fleet_components():
     try:
-        db = FleetDashboard('predictions.db')
+        db = FleetDashboard(Config.DB_PATH)
         return jsonify({'success': True, 'data': db.get_components()})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500

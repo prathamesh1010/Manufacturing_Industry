@@ -516,6 +516,10 @@ def batch_dashboard():
     logger.info("Batch dashboard accessed")
     return render_template('batch_dashboard.html')
 
+@app.route('/vehicle-dashboard')
+def vehicle_dashboard_page():
+    return render_template('vehicle_dashboard.html')
+
 @app.route('/old')
 def old_index():
     """Original single-page interface"""

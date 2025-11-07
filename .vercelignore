@@ -46,3 +46,25 @@ automotive_mock_dataset*.csv
 # Exclude test files
 test_*.html
 model_training.py
+
+# Files to ignore during Vercel deployment
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.log
+*.db
+*.sqlite3
+predictions.db
+*.csv
+.env
+.venv
+venv/
+ENV/
+.git/
+.gitignore
+.DS_Store
+README.md
+UI_INPUT_FREEDOM.md
+logs/

@@ -6,6 +6,7 @@
     <title>Predictive Maintenance System | Industrial PdM Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='sub_tabs.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
@@ -794,6 +795,13 @@
                         <span class="d-md-none">Schedule</span>
                     </button>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/vehicle-dashboard">
+                        <i class="fas fa-car me-2"></i>
+                        <span class="d-none d-md-inline">Vehicle Dashboard</span>
+                        <span class="d-md-none">Vehicle</span>
+                    </a>
+                </li>
             </ul>
         </div>
     </nav>
@@ -952,6 +960,15 @@
                     </button>
                 </div>
             </div>
+            <div class="sub-tabs">
+                <button class="sub-tab-button active" onclick="openSubTab('vehicleWise')">Vehicle Wise</button>
+                <button class="sub-tab-button" onclick="openSubTab('componentsWise')">Components Wise</button>
+                <button class="sub-tab-button" onclick="openSubTab('vehicleAndComponentsWise')">Vehicle Wise X Component Wise</button>
+            </div>
+            <div id="subTabContent">
+                <div class="loading-message">Loading...</div>
+            </div>
+            <img src="{{ url_for('static', filename='Image1.jpg') }}" alt="Dashboard Image" style="width: 100%; height: auto; margin-top: 20px;">
             
             <div class="row g-4 mb-4">
                 <div class="col-lg-3 col-md-6">
@@ -1353,6 +1370,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='sub_tabs.js') }}"></script>
     <script>
         // Global variables to store fleet and analytics data
         let allFleetVehicles = [];
@@ -2182,6 +2200,7 @@
                 const vehicleHealthData = await vehicleHealthRes.json();
                 const vehicleCostData = await vehicleCostRes.json();
                 const componentRulEvolutionData = await componentRulEvolutionRes.json();
+                const vehicleRulEvolutionData = await (await fetch(`/api/analytics/vehicle-rul-evolution?days=${days}`)).json();
                 const sensorRulDistributionData = await sensorRulDistributionRes.json();
                 
                 // Load Overall Dashboard
@@ -2213,6 +2232,51 @@
                             </div>
                         </div>
                         
+                        <!-- Sub Tabs: Component-wise, Vehicle-wise, Combined -->
+                        <ul class="nav nav-tabs mb-3" id="fleetSubTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="comp-tab" data-bs-toggle="tab" data-bs-target="#comp-tab-pane" type="button" role="tab" aria-controls="comp-tab-pane" aria-selected="true">
+                                    <i class="fas fa-microchip me-1"></i> Component-wise
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="veh-tab" data-bs-toggle="tab" data-bs-target="#veh-tab-pane" type="button" role="tab" aria-controls="veh-tab-pane" aria-selected="false">
+                                    <i class="fas fa-truck me-1"></i> Vehicle-wise
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="comb-tab" data-bs-toggle="tab" data-bs-target="#comb-tab-pane" type="button" role="tab" aria-controls="comb-tab-pane" aria-selected="false">
+                                    <i class="fas fa-layer-group me-1"></i> Comparison
+                                </button>
+                            </li>
+                        </ul>
+                        <div class="tab-content mb-4" id="fleetSubTabsContent">
+                            <div class="tab-pane fade show active" id="comp-tab-pane" role="tabpanel" aria-labelledby="comp-tab" tabindex="0">
+                                <div class="card"><div class="card-body">
+                                    <canvas id="componentLineChart" height="100"></canvas>
+                                </div></div>
+                            </div>
+                            <div class="tab-pane fade" id="veh-tab-pane" role="tabpanel" aria-labelledby="veh-tab" tabindex="0">
+                                <div class="card"><div class="card-body">
+                                    <canvas id="vehicleLineChart" height="100"></canvas>
+                                </div></div>
+                            </div>
+                            <div class="tab-pane fade" id="comb-tab-pane" role="tabpanel" aria-labelledby="comb-tab" tabindex="0">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="card"><div class="card-body">
+                                            <canvas id="combinedCompChart" height="100"></canvas>
+                                        </div></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card"><div class="card-body">
+                                            <canvas id="combinedVehChart" height="100"></canvas>
+                                        </div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="row g-4 mb-4">
                             <div class="col-md-3">
                                 <div class="metric-card text-center">
@@ -2375,6 +2439,121 @@
                     }
                     
                     document.getElementById('overallDashboard').innerHTML = html;
+                    // Render sub-tab charts
+                    try {
+                        // Component-wise chart and combined left
+                        if(componentRulEvolutionData.success && Array.isArray(componentRulEvolutionData.data) && componentRulEvolutionData.data.length) {
+                            const compLabels = componentRulEvolutionData.data[0].dates || [];
+                            const colorA = ['#4f46e5','#0ea5e9','#22c55e','#f59e0b','#ef4444'];
+                            const compDatasets = componentRulEvolutionData.data.map((c, i) => ({
+                                label: c.component,
+                                data: c.avg_rul,
+                                borderColor: colorA[i % colorA.length],
+                                backgroundColor: 'transparent',
+                                borderWidth: 2,
+                                tension: 0.35
+                            }));
+                            const compCtx = document.getElementById('componentLineChart').getContext('2d');
+                            new Chart(compCtx, { type: 'line', data: { labels: compLabels, datasets: compDatasets }, options: { responsive: true, plugins: { legend: { position: 'top' } } } });
+                            const combCompCtx = document.getElementById('combinedCompChart').getContext('2d');
+                            new Chart(combCompCtx, { type: 'line', data: { labels: compLabels, datasets: compDatasets }, options: { responsive: true, plugins: { legend: { position: 'top' } } } });
+                        }
+                        // Vehicle-wise chart and combined right
+                        if(vehicleRulEvolutionData.success && Array.isArray(vehicleRulEvolutionData.data) && vehicleRulEvolutionData.data.length) {
+                            const vehLabels = vehicleRulEvolutionData.data[0].dates || [];
+                            const colorB = ['#10b981','#8b5cf6','#f43f5e','#14b8a6','#eab308'];
+                            const vehDatasets = vehicleRulEvolutionData.data.map((v, i) => ({
+                                label: v.vehicle_id,
+                                data: v.avg_rul,
+                                borderColor: colorB[i % colorB.length],
+                                backgroundColor: 'transparent',
+                                borderWidth: 2,
+                                tension: 0.35
+                            }));
+                            const vehCtx = document.getElementById('vehicleLineChart').getContext('2d');
+                            new Chart(vehCtx, { type: 'line', data: { labels: vehLabels, datasets: vehDatasets }, options: { responsive: true, plugins: { legend: { position: 'top' } } } });
+                            const combVehCtx = document.getElementById('combinedVehChart').getContext('2d');
+                            new Chart(combVehCtx, { type: 'line', data: { labels: vehLabels, datasets: vehDatasets }, options: { responsive: true, plugins: { legend: { position: 'top' } } } });
+                        }
+                    } catch (e) { console.error('Sub-tab chart render error', e); }
+                }
+                else {
+                    // Fallback: Render sub-tabs and charts even if overview data is unavailable
+                    let html = `
+                        <ul class="nav nav-tabs mb-3" id="fleetSubTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="comp-tab" data-bs-toggle="tab" data-bs-target="#comp-tab-pane" type="button" role="tab" aria-controls="comp-tab-pane" aria-selected="true">
+                                    <i class="fas fa-microchip me-1"></i> Component-wise
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="veh-tab" data-bs-toggle="tab" data-bs-target="#veh-tab-pane" type="button" role="tab" aria-controls="veh-tab-pane" aria-selected="false">
+                                    <i class="fas fa-truck me-1"></i> Vehicle-wise
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="comb-tab" data-bs-toggle="tab" data-bs-target="#comb-tab-pane" type="button" role="tab" aria-controls="comb-tab-pane" aria-selected="false">
+                                    <i class="fas fa-layer-group me-1"></i> Comparison
+                                </button>
+                            </li>
+                        </ul>
+                        <div class="tab-content mb-4" id="fleetSubTabsContent">
+                            <div class="tab-pane fade show active" id="comp-tab-pane" role="tabpanel" aria-labelledby="comp-tab" tabindex="0">
+                                <div class="card"><div class="card-body">
+                                    <canvas id="componentLineChart" height="100"></canvas>
+                                </div></div>
+                            </div>
+                            <div class="tab-pane fade" id="veh-tab-pane" role="tabpanel" aria-labelledby="veh-tab" tabindex="0">
+                                <div class="card"><div class="card-body">
+                                    <canvas id="vehicleLineChart" height="100"></canvas>
+                                </div></div>
+                            </div>
+                            <div class="tab-pane fade" id="comb-tab-pane" role="tabpanel" aria-labelledby="comb-tab" tabindex="0">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="card"><div class="card-body">
+                                            <canvas id="combinedCompChart" height="100"></canvas>
+                                        </div></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card"><div class="card-body">
+                                            <canvas id="combinedVehChart" height="100"></canvas>
+                                        </div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    document.getElementById('overallDashboard').innerHTML = html;
+                    try {
+                        if(componentRulEvolutionData.success && Array.isArray(componentRulEvolutionData.data) && componentRulEvolutionData.data.length) {
+                            const compLabels = componentRulEvolutionData.data[0].dates || [];
+                            const colorA = ['#4f46e5','#0ea5e9','#22c55e','#f59e0b','#ef4444'];
+                            const compDatasets = componentRulEvolutionData.data.map((c, i) => ({
+                                label: c.component,
+                                data: c.avg_rul,
+                                borderColor: colorA[i % colorA.length],
+                                backgroundColor: 'transparent',
+                                borderWidth: 2,
+                                tension: 0.35
+                            }));
+                            new Chart(document.getElementById('componentLineChart').getContext('2d'), { type: 'line', data: { labels: compLabels, datasets: compDatasets }, options: { responsive: true, plugins: { legend: { position: 'top' } } } });
+                            new Chart(document.getElementById('combinedCompChart').getContext('2d'), { type: 'line', data: { labels: compLabels, datasets: compDatasets }, options: { responsive: true, plugins: { legend: { position: 'top' } } } });
+                        }
+                        if(vehicleRulEvolutionData.success && Array.isArray(vehicleRulEvolutionData.data) && vehicleRulEvolutionData.data.length) {
+                            const vehLabels = vehicleRulEvolutionData.data[0].dates || [];
+                            const colorB = ['#10b981','#8b5cf6','#f43f5e','#14b8a6','#eab308'];
+                            const vehDatasets = vehicleRulEvolutionData.data.map((v, i) => ({
+                                label: v.vehicle_id,
+                                data: v.avg_rul,
+                                borderColor: colorB[i % colorB.length],
+                                backgroundColor: 'transparent',
+                                borderWidth: 2,
+                                tension: 0.35
+                            }));
+                            new Chart(document.getElementById('vehicleLineChart').getContext('2d'), { type: 'line', data: { labels: vehLabels, datasets: vehDatasets }, options: { responsive: true, plugins: { legend: { position: 'top' } } } });
+                            new Chart(document.getElementById('combinedVehChart').getContext('2d'), { type: 'line', data: { labels: vehLabels, datasets: vehDatasets }, options: { responsive: true, plugins: { legend: { position: 'top' } } } });
+                        }
+                    } catch (e) { console.error('Sub-tab fallback chart render error', e); }
                 }
                 
                 // Load Trends

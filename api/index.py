@@ -1,3 +1,5 @@
-from app import app as app
+"""Vercel serverless function entry point"""
+from app import app
 
-
+# Export the Flask app for Vercel
+app = app
